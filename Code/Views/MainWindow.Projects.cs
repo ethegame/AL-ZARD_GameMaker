@@ -22,7 +22,7 @@ public partial class MainWindow
         Project? current = _projects.Current;
         _terminal.TeamDocsPath = null != current ? _projects.ResolveTeamDocs(current) : "";
         _terminal.GameDir = null != current ? _projects.ResolveGameDir(current) : "";
-        _terminal.Engine = current?.Engine ?? Project.EngineGodot;
+        _terminal.Engine = current?.Engine ?? Project.DefaultEngine;
     }
 
     private void OnProjectMessage(string type, JsonNode message)
@@ -44,7 +44,7 @@ public partial class MainWindow
                 break;
             }
             case "project-new": {
-                _projects.Create(message["name"]?.GetValue<string>() ?? "", message["folder"]?.GetValue<string>() ?? "", message["engine"]?.GetValue<string>() ?? Project.EngineGodot);
+                _projects.Create(message["name"]?.GetValue<string>() ?? "", message["folder"]?.GetValue<string>() ?? "", message["engine"]?.GetValue<string>() ?? Project.DefaultEngine);
                 SwitchProject();
                 break;
             }
@@ -86,13 +86,15 @@ public partial class MainWindow
         WatchTeamDocs();
         PostProjects(note);
         PostTeams();
-        PostGames();
+        _games.Post();
         _session.Restart();   // 터미널을 띄운 적 있으면 새 프로젝트 게임 폴더에서 다시 (그 프로젝트 대화를 잇거나 새로)
     }
 
     private void PostProjects(string? note = null)
     {
         var items = _projects.Projects.Select(item => new { id = item.Id, name = item.Name, engine = item.Engine }).ToList();
-        Post(new { t = "projects", items, current = _projects.Current?.Id, note });
+        // engines = 이 판(Core/Edition.cs)의 [새 프로젝트] 엔진 고르기 (앞 = 기본)
+        var engines = GameMaker.Core.Edition.Engines.Select(engine => new { value = engine, label = Project.EngineLabel(engine) }).ToList();
+        Post(new { t = "projects", items, current = _projects.Current?.Id, note, engines });
     }
 }

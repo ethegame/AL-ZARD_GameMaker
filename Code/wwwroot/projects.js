@@ -18,8 +18,32 @@ function showNote(text) {
     }
 }
 
+let engines = [];   // 이 판에서 고를 수 있는 엔진 [{ value, label }] (C# Core/Edition.cs, 앞 = 기본)
+
 function engineLabel(engine) {
-    return 'web' === engine ? '웹' : 'Godot';
+    if ('web' === engine) {
+        return '웹';
+    }
+    return 'unity' === engine ? 'Unity' : 'Godot';
+}
+
+// [새 프로젝트] 엔진 고르기를 이 판 엔진으로 채움. 하나뿐이면 고를 게 없어 숨김
+function renderEngines() {
+    const select = $('project-engine');
+    if (0 === engines.length || select.dataset.filled === engines.map((item) => item.value).join(',')) {
+        return;
+    }
+    select.innerHTML = '';
+    for (const item of engines) {
+        const option = document.createElement('option');
+        option.value = item.value;
+        option.textContent = item.label;
+        select.appendChild(option);
+    }
+    select.dataset.filled = engines.map((item) => item.value).join(',');
+    select.value = engines[0].value;
+    select.hidden = engines.length < 2;
+    $('btn-project-new').title = `새 게임 프로젝트 (팀 문서 + 게임 폴더, 엔진 = ${engines.map((item) => item.label).join(' 또는 ')})`;
 }
 
 function render() {
@@ -76,7 +100,7 @@ $('project-new-form').onsubmit = (event) => {
     send({ t: 'project-new', name, folder: $('project-folder').value.trim(), engine: $('project-engine').value });
     $('project-name').value = '';
     $('project-folder').value = '';
-    $('project-engine').value = 'godot';
+    $('project-engine').value = engines.length > 0 ? engines[0].value : 'godot';
     closeForm();
 };
 
@@ -98,6 +122,8 @@ Host.on((message) => {
     if ('projects' === message.t) {
         items = message.items;
         current = message.current || null;
+        engines = message.engines || engines;
+        renderEngines();
         render();
         if (message.note) {
             showNote(message.note);

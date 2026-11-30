@@ -1,5 +1,5 @@
 // 그림 도구(ComfyUI) 설치 — 리소스 칸·작업대의 [설치 방법] (index.html #comfy-guide).
-// [설치하기] = C# (Views/MainWindow.Comfy.cs → Services/ComfyInstaller.cs) 이 설치 폴더\ComfyUI 에 받아 풀고 저장·서버 시작.
+// [설치하기] = C# (Views/ComfySetup.cs → Services/ComfyInstaller.cs) 이 설치 폴더\ComfyUI 에 받아 풀고 저장·서버 시작.
 // 이미 가진 사람 = 접힌 칸에서 폴더를 정하면 C# (Views/MainWindow.cs SetComfyRootAsync) 이 모양을 확인하고 %LOCALAPPDATA%\AL-ZARD_GAMEMAKER\settings.json 에 저장한 뒤 서버를 띄운다
 const $ = (id) => document.getElementById(id);
 

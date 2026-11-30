@@ -32,6 +32,7 @@ public partial class MainWindow : IDisposable
     private readonly UsageMonitor _usage;
     private readonly TerminalSession _session;
     private readonly RunSlot _runSlot = new();
+    private readonly ComfySetup _comfySetup;
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private bool? _lastAlive;
     private bool _starting;
@@ -53,6 +54,9 @@ public partial class MainWindow : IDisposable
         _terminal = new ClaudeTerminal(_config, _dataDir);
         _usage = new UsageMonitor(_host, _config, _terminal, Post);
         _session = new TerminalSession(_host, _config, _terminal, _usage, Post);
+        _comfySetup = new ComfySetup(_host.Dispatcher, Post, _host.Log, SetComfyRootAsync);
+        // _projects 는 InitializeDev 안에서 만들어짐 → 지금 프로젝트는 부를 때 읽음
+        _games = new GameShelf(_config, _dataDir, _terminal, () => _projects.Current, Post, PostError, OpenExternalUrl);
         InitializeDev();
 
         // 포트 0 = 빈 포트 자동. 실제 포트를 설정에 적어 두면 터미널 context 의 {ControlPort} 가 그 값으로 채워짐
@@ -85,7 +89,7 @@ public partial class MainWindow : IDisposable
         DisposeUpdate();
         _usage.Dispose();
         DisposeGpu();
-        DisposeComfyInstall();
+        _comfySetup.Dispose();
         _runSlot.Cancel();
         _server.Dispose();
         _client.Dispose();
@@ -96,14 +100,7 @@ public partial class MainWindow : IDisposable
     private void OnMinimizedChanged(bool minimized)
     {
         _usage.SetPaused(minimized);
-        if (minimized)
-        {
-            _gameTimer.Stop();
-            return;
-        }
-
-        _gameTimer.Start();
-        PostGames();
+        _games.SetPaused(minimized);
     }
 
     // HostWindow 가 UI 줄에 세운 뒤 부름 (UI 스레드)
@@ -138,15 +135,15 @@ public partial class MainWindow : IDisposable
                     break;
                 }
                 case "comfy-install-check": {
-                    await CheckComfyInstallAsync();
+                    await _comfySetup.CheckAsync();
                     break;
                 }
                 case "comfy-install": {
-                    await InstallComfyAsync();
+                    await _comfySetup.InstallAsync();
                     break;
                 }
                 case "comfy-install-cancel": {
-                    _comfyInstallCancel?.Cancel();
+                    _comfySetup.Cancel();
                     break;
                 }
                 case "server-start": {
@@ -233,7 +230,7 @@ public partial class MainWindow : IDisposable
         PostWorkflowList(null);
         PostHistory();
         PostProjects();
-        PostGames();
+        _games.Post();
         PostTeams();
         _updater?.PostState();
         _session.PostEngine();

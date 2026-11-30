@@ -22,7 +22,7 @@ public static class Program
 
 internal sealed class AppHost
 {
-    private const string Title = "AL-ZARD_GameMaker";
+    private static readonly string Title = Edition.AppName;   // godot 판 AL-ZARD_GameMaker · unity 판 AL-ZARD_GameMaker_Unity
     private const int StartWidth = 1400;
     private const int StartHeight = 860;
     private const int MinWidth = 900;

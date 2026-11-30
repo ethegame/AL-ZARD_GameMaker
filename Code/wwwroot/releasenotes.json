@@ -2,6 +2,16 @@
   "_about": "새 소식 (wwwroot/about.js). 새 버전마다 notes 맨 앞에 한 칸 더한다 (최신이 위, version = GameMaker.csproj <Version>). 글은 친구가 읽는 쉬운 말 — 화면에 보이는 이름으로. 버전이 오르면 앱이 처음 켜질 때 맨 앞 칸을 한 번 저절로 연다 (칸이 없으면 빈 소식이 뜸).",
   "notes": [
     {
+      "version": "1.2.0",
+      "date": "2026-11-30",
+      "title": "🎮 Unity 판이 따로 나왔어요",
+      "items": [
+        "Unity 로 게임을 만들고 싶은 사람을 위한 AL-ZARD_GameMaker_Unity 가 따로 생겼어요. 지금 쓰는 앱과 따로 깔리고, 만든 게임·문서 폴더도 따로라 서로 섞이지 않아요.",
+        "Unity 판은 Unity Hub 로 깐 Unity 6 에디터를 찾아 써요 (Unity 는 앱에 같이 넣을 수 없어서 직접 깔아야 해요). 프로그래밍 칸 [▶ 에디터로 열기] 를 처음 누르면 Unity 가 게임 폴더에 프로젝트를 만들어요.",
+        "AI 는 Unity 장면 파일을 직접 고치지 않고 C# 코드로 게임을 조립해요. 그림은 Assets/Resources/Sprites 에 들어가요."
+      ]
+    },
+    {
       "version": "1.1.6",
       "date": "2026-11-26",
       "title": "📐 기획 도우미가 숫자를 더 잘 봐요 · 옛 프로젝트도 새 판으로",

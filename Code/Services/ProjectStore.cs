@@ -10,20 +10,38 @@ public sealed class Project
 {
     public const string EngineGodot = "godot";
     public const string EngineWeb = "web";
+    public const string EngineUnity = "unity";
 
-    // 엔진 이름 정규화: godot | web 만 인정, 비었거나 모르는 값(옛 projects.json 포함)은 godot
+    // 이 판(Core/Edition.cs)의 기본 엔진 — godot 판 = godot, unity 판 = unity
+    public static string DefaultEngine => GameMaker.Core.Edition.Engines[0];
+
+    // 엔진 이름 정규화: godot | web | unity 만 인정, 비었거나 모르는 값(옛 projects.json 포함)은 이 판의 기본 엔진
     public static string NormalizeEngine(string? engine)
     {
-        return string.Equals(engine?.Trim(), EngineWeb, StringComparison.OrdinalIgnoreCase) ? EngineWeb : EngineGodot;
+        string value = (engine ?? "").Trim().ToLowerInvariant();
+        return EngineGodot == value || EngineWeb == value || EngineUnity == value ? value : DefaultEngine;
+    }
+
+    // 화면·문서에 쓰는 엔진 이름
+    public static string EngineLabel(string engine)
+    {
+        return engine switch
+        {
+            EngineWeb => "웹 (HTML5 + JS)",
+            EngineUnity => "Unity",
+            _ => "Godot",
+        };
     }
 
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string GameDir { get; set; } = "";   // 게임 폴더 이름만 (경로는 매번 DataDir\games\<이름> — 데이터 폴더를 옮겨도 따라감)
     public string Created { get; set; } = "";
-    public string Engine { get; set; } = EngineGodot; // "godot" | "web" (옛 파일에 없으면 godot)
+    public string Engine { get; set; } = EngineGodot; // "godot" | "web" | "unity" (옛 파일에 없으면 이 판의 기본 엔진)
 
     public bool IsWeb => EngineWeb == Engine;
+    public bool IsGodot => EngineGodot == Engine;
+    public bool IsUnity => EngineUnity == Engine;
 }
 
 // 삭제 결과: 휴지통에 못 넣어 남은 폴더들 (없으면 빈 목록)
@@ -103,7 +121,7 @@ public sealed class ProjectStore
                 foreach (string entry in AppKnowledge)
                 {
                     bool godotOnly = SamePath(entry, Path.Combine("참고", "godot"));
-                    if (godotOnly && project.IsWeb)
+                    if (godotOnly && false == project.IsGodot)
                     {
                         continue;
                     }
@@ -191,16 +209,17 @@ public sealed class ProjectStore
         Save();
     }
 
-    // 이름 + 영문 폴더 이름(비우면 game1·game2…) + 엔진 → 템플릿 복사·게임 폴더(웹 = 최소 뼈대, Godot = 빈 폴더)·지금 것으로 고름
+    // 이름 + 영문 폴더 이름(비우면 game1·game2…) + 엔진 → 템플릿 복사·게임 폴더(웹 = 최소 뼈대, Godot·Unity = 빈 폴더)·지금 것으로 고름.
+    // Unity 는 빈 폴더를 처음 에디터로 열 때 유니티가 프로젝트(ProjectSettings·Packages·Library)를 만든다 — manifest 를 손으로 만들면 기본 모듈이 빠져서
     public Project Create(string name, string folder, string engine)
     {
         EnsureWritable();
         name = name.Trim();
         ValidateName(name);
         engine = engine.Trim().ToLowerInvariant();
-        if (Project.EngineGodot != engine && Project.EngineWeb != engine)
+        if (false == GameMaker.Core.Edition.Engines.Contains(engine))
         {
-            throw new InvalidOperationException("엔진은 godot 또는 web 만 됩니다.");
+            throw new InvalidOperationException($"이 앱에서 고를 수 있는 엔진은 {string.Join(" · ", GameMaker.Core.Edition.Engines)} 입니다.");
         }
 
         folder = folder.Trim();
@@ -427,7 +446,7 @@ public sealed class ProjectStore
         }
     }
 
-    // template\ 복사 (웹이면 참고\godot 은 뺌). notes.md·_프로젝트_안내.md·프로그래밍\현황.md 의 자리표시자만 채움
+    // template\ 복사 (Godot 이 아니면 참고\godot 은 뺌). notes.md·_프로젝트_안내.md·프로그래밍\현황.md 의 자리표시자만 채움
     private void CopyTemplate(string target, Project project)
     {
         if (Directory.Exists(target))
@@ -435,7 +454,7 @@ public sealed class ProjectStore
             throw new InvalidOperationException($"팀 문서 폴더가 이미 있습니다: {target}");
         }
 
-        CopyDirectory(_templateDir, target, skip: project.IsWeb ? Path.Combine(_templateDir, "참고", "godot") : null);
+        CopyDirectory(_templateDir, target, skip: project.IsGodot ? null : Path.Combine(_templateDir, "참고", "godot"));
         foreach (string name in new[] { "notes.md", "_프로젝트_안내.md", Path.Combine("프로그래밍", "현황.md") })
         {
             string path = Path.Combine(target, name);
@@ -445,22 +464,24 @@ public sealed class ProjectStore
                     .Replace("{ProjectName}", project.Name)
                     .Replace("{Created}", project.Created)
                     .Replace("{GameDir}", ResolveGameDir(project))
-                    .Replace("{Engine}", project.IsWeb ? "웹 (HTML5 + JS)" : "Godot")
-                    .Replace("{EngineFirstFile}", project.IsWeb ? "`index.html`" : "`project.godot`");
+                    .Replace("{Engine}", Project.EngineLabel(project.Engine))
+                    .Replace("{EngineFirstFile}", project.IsWeb ? "`index.html`" : (project.IsUnity ? "`Assets/`" : "`project.godot`"));
                 text = ApplyEngineLines(text, project.Engine);
                 File.WriteAllText(path, text, new System.Text.UTF8Encoding(false));
             }
         }
     }
 
-    // 줄 맨 앞 {godot} / {web} 표시: 맞는 엔진이면 표시만 지우고, 아니면 그 줄을 뺌
+    // 줄 맨 앞 {godot} / {web} / {unity} 표시: 맞는 엔진이면 표시만 지우고, 아니면 그 줄을 뺌
+    private static readonly string[] EngineLineMarks = { "{godot}", "{web}", "{unity}" };
+
     private static string ApplyEngineLines(string text, string engine)
     {
         string keep = "{" + engine + "}";
         List<string> lines = new();
         foreach (string line in text.Split('\n'))
         {
-            bool isEngineLine = line.StartsWith("{godot}", StringComparison.Ordinal) || line.StartsWith("{web}", StringComparison.Ordinal);
+            bool isEngineLine = EngineLineMarks.Any(mark => line.StartsWith(mark, StringComparison.Ordinal));
             if (false == isEngineLine)
             {
                 lines.Add(line);

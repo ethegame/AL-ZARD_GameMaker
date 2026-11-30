@@ -41,7 +41,7 @@ public sealed class ClaudeTerminal : IDisposable
     // 지금 프로젝트의 팀 문서·게임 폴더 (절대 경로, 프로젝트 없으면 ""). 바꾼 뒤 Start 하면 새 context 로 뜬다
     public string TeamDocsPath { get; set; } = "";
     public string GameDir { get; set; } = "";
-    public string Engine { get; set; } = Project.EngineGodot; // "godot" | "web" — context 의 {Engine}·엔진별 절
+    public string Engine { get; set; } = Project.DefaultEngine; // "godot" | "web" | "unity" — context 의 {Engine}·엔진별 절
 
     // 터미널 작업 폴더 = 지금 프로젝트의 게임 폴더 (프로젝트 없으면 DataDir).
     // 게임 폴더가 없으면 조용히 새로 만들지 않는다 — 데이터 폴더가 바뀌었거나 지워진 것일 수 있어 빈 폴더에서 대화를 이으면 헷갈림
@@ -118,7 +118,9 @@ public sealed class ClaudeTerminal : IDisposable
         // 폴더가 둘이면 똑같이 생긴 창이 연달아 떠 두 번째에서 Enter 를 누르면 바로 꺼진다 (1.1.1). 설정 쪽은 확인창 없이 파일 접근만 준다.
         // 사용자 설정 파일(~/.claude.json·~/.claude/settings.json)은 건드리지 않음 — 이번 세션 명령줄에만
         List<string> extraDirs = new();
-        foreach (string dir in new[] { workDir == _dataDir ? "" : _dataDir, _config.ResolveComfyRoot(), GodotDir() })
+        // Unity 프로젝트면 Godot 폴더 대신 에디터 로그 폴더(컴파일 오류 확인용 Editor.log)
+        string engineDir = Project.EngineUnity == Engine ? UnityLogDir() : GodotDir();
+        foreach (string dir in new[] { workDir == _dataDir ? "" : _dataDir, _config.ResolveComfyRoot(), engineDir })
         {
             if (dir.Length > 0 && Directory.Exists(dir))
             {
@@ -288,6 +290,13 @@ public sealed class ClaudeTerminal : IDisposable
         return exe.Length > 0 && Path.IsPathRooted(exe) ? Path.GetDirectoryName(Path.GetFullPath(exe)) ?? "" : "";
     }
 
+    // Unity 에디터 로그 폴더 (Windows %LOCALAPPDATA%\Unity\Editor — Editor.log 가 여기). 없으면 ""
+    private static string UnityLogDir()
+    {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Unity", "Editor");
+        return OperatingSystem.IsWindows() && Directory.Exists(dir) ? dir : "";
+    }
+
     // <exe 폴더>/claude_context.md 의 {자리표시자} 치환. 파일 없으면 null
     private string? LoadContext()
     {
@@ -299,9 +308,20 @@ public sealed class ClaudeTerminal : IDisposable
 
         string comfyRoot = _config.ResolveComfyRoot();
         string godotExe = _config.ResolveGodotExe();
+        bool isUnity = Project.EngineUnity == Engine;
+        string unityExe = isUnity ? _config.ResolveUnityExe(GameDir) : "";
+        string engineName = Engine switch
+        {
+            Project.EngineWeb => "웹 (HTML5 + JS)",
+            Project.EngineUnity => "Unity 6",
+            _ => "Godot 4.7.2",
+        };
         return ApplyEngineSections(ApplySections(File.ReadAllText(path), "ai", Ai), Engine)
             .Replace("{Ai}", AiEngines.ToolName(Ai))
-            .Replace("{Engine}", Engine == Project.EngineWeb ? "웹 (HTML5 + JS)" : "Godot 4.7.2")
+            .Replace("{Engine}", engineName)
+            .Replace("{SpriteDir}", isUnity ? "Assets/Resources/Sprites" : "assets/sprites")
+            .Replace("{UnityExe}", unityExe.Length > 0 ? unityExe : "(Unity 에디터를 찾지 못함 — 사장님이 Unity Hub 로 Unity 6 을 깔아야 함)")
+            .Replace("{UnityLog}", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Unity", "Editor", "Editor.log"))
             .Replace("{DataDir}", _dataDir)
             .Replace("{ComfyRoot}", comfyRoot.Length > 0 ? comfyRoot : "(없음 — 그림 도구를 아직 설치하지 않음)")
             .Replace("{ComfyUrl}", _config.ComfyUrl)

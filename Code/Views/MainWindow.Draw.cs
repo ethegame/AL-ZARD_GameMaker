@@ -14,6 +14,7 @@ public partial class MainWindow
 {
     private const string GptDrawLabel = "GPT 그림";
     private const string DefaultDrawDir = "assets/sprites";
+    private const string UnityDrawDir = "Assets/Resources/Sprites";   // Unity = Resources.Load 로 부를 수 있는 자리 (claude_context.md {SpriteDir})
     private const int MaxDrawPromptChars = 4000;
     private const double MinDrawRemainingPercent = 10;
 
@@ -77,7 +78,8 @@ public partial class MainWindow
             return (400, new { error = "게임 폴더가 없습니다 — 사장님이 맨 위 [새 프로젝트] 를 먼저 눌러야 합니다." });
         }
 
-        (string? targetDir, string? dirError) = ResolveDrawDir(gameDir, rawDir);
+        string defaultDir = true == _projects.Current?.IsUnity ? UnityDrawDir : DefaultDrawDir;
+        (string? targetDir, string? dirError) = ResolveDrawDir(gameDir, rawDir, defaultDir);
         if (null == targetDir)
         {
             return (400, new { error = dirError });
@@ -150,12 +152,12 @@ public partial class MainWindow
     }
 
     // dir = 게임 폴더 기준 상대 경로만 (절대 경로·.. 거부, 풀어 본 경로가 게임 폴더 안이어야 함)
-    private static (string? Dir, string? Error) ResolveDrawDir(string gameDir, string rawDir)
+    private static (string? Dir, string? Error) ResolveDrawDir(string gameDir, string rawDir, string defaultDir)
     {
         string dir = rawDir.Trim().Replace('\\', '/').Trim('/');
         if (0 == dir.Length)
         {
-            dir = DefaultDrawDir;
+            dir = defaultDir;
         }
 
         bool hasParent = dir.Split('/').Any(part => ".." == part.Trim());
