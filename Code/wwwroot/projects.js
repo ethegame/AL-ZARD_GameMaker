@@ -18,7 +18,7 @@ function showNote(text) {
     }
 }
 
-let engines = [];   // 이 판에서 고를 수 있는 엔진 [{ value, label }] (C# Core/Edition.cs, 앞 = 기본)
+let engines = [];   // 고를 수 있는 엔진 [{ value, label }] (C# Project.Engines, 앞 = 기본)
 
 function engineLabel(engine) {
     if ('web' === engine) {
@@ -43,7 +43,7 @@ function renderEngines() {
     select.dataset.filled = engines.map((item) => item.value).join(',');
     select.value = engines[0].value;
     select.hidden = engines.length < 2;
-    $('btn-project-new').title = `새 게임 프로젝트 (팀 문서 + 게임 폴더, 엔진 = ${engines.map((item) => item.label).join(' 또는 ')})`;
+    $('btn-project-new').title = `새 게임 프로젝트 (팀 문서 + 게임 폴더, 엔진 = ${engines.map((item) => item.label).join(' · ')})`;
 }
 
 function render() {

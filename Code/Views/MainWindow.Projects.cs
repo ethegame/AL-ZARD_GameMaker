@@ -93,8 +93,15 @@ public partial class MainWindow
     private void PostProjects(string? note = null)
     {
         var items = _projects.Projects.Select(item => new { id = item.Id, name = item.Name, engine = item.Engine }).ToList();
-        // engines = 이 판(Core/Edition.cs)의 [새 프로젝트] 엔진 고르기 (앞 = 기본)
-        var engines = GameMaker.Core.Edition.Engines.Select(engine => new { value = engine, label = Project.EngineLabel(engine) }).ToList();
+        // engines = [새 프로젝트] 엔진 고르기 (앞 = 기본, Project.Engines).
+        // 설치 때 'Godot 받기' 를 끈 사람이 기본값 Godot 로 만들고 나서야 막히지 않게, Godot 가 없으면 고르는 칸 이름에 미리 적음
+        string godotExe = _config.ResolveGodotExe();
+        bool hasGodot = godotExe.Length > 0 && File.Exists(godotExe);
+        var engines = Project.Engines.Select(engine => new
+        {
+            value = engine,
+            label = Project.EngineGodot == engine && false == hasGodot ? "Godot (아직 없음 — 설치 파일 다시 실행해 'Godot 받기' 켜기)" : Project.EngineLabel(engine),
+        }).ToList();
         Post(new { t = "projects", items, current = _projects.Current?.Id, note, engines });
     }
 }

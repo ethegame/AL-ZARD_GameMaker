@@ -10,18 +10,10 @@
     <RootNamespace>GameMaker</RootNamespace>
     <AssemblyName>GameMaker</AssemblyName>
     <Product>AL-ZARD_GameMaker</Product>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <SelfContained>false</SelfContained>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
   </PropertyGroup>
-
-  <!-- 설치판 종류: godot(기본) | unity. build-installer.ps1 -Edition unity 가 -p:GameMakerEdition=unity 로 넘김 → Core/Edition.cs 가 읽음 -->
-  <PropertyGroup>
-    <GameMakerEdition Condition="'$(GameMakerEdition)' == ''">godot</GameMakerEdition>
-  </PropertyGroup>
-  <ItemGroup>
-    <AssemblyMetadata Include="Edition" Value="$(GameMakerEdition)" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />

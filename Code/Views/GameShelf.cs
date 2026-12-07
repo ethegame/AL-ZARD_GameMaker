@@ -162,13 +162,19 @@ public sealed class GameShelf : IDisposable
         {
             string godotExe = _config.ResolveGodotExe();
             tool = godotExe.Length > 0 && File.Exists(godotExe);
+            if (false == tool && gameRoot.Length > 0)
+            {
+                hint = GodotMissing;
+            }
         }
 
         _post(new { t = "games", items = games, tool, empty, hint, engine = gameRoot.Length > 0 ? engine : "", engineName });
     }
 
     private const string UnityVersionFile = "ProjectSettings/ProjectVersion.txt";
-    private const string UnityMissing = "Unity 에디터를 찾지 못했어요 — Unity Hub(unity.com/download)를 깔고 로그인한 뒤 Unity 6 에디터를 설치해 주세요";
+    // 설치 때 'Godot 받기' 를 끄면 없음 (Unity·웹만 쓰는 사람) — 같은 설치 파일을 다시 실행해 켜면 받음
+    private const string GodotMissing = "Godot 를 찾지 못했어요 — 설치 파일을 한 번 더 실행해 'Godot 받기' 를 켜 주세요 (만든 것은 그대로예요)";
+    private const string UnityMissing ="Unity 에디터를 찾지 못했어요 — Unity Hub(unity.com/download)를 깔고 로그인한 뒤 Unity 6 에디터를 설치해 주세요";
 
     private bool IsWeb()
     {

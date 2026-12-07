@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace GameMaker.Services;
 
-// unity 판: 깔린 Unity 에디터 찾기 (2026-11-30). 앱이 에디터를 싣지 않는다 — Unity 라이선스상 재배포 불가, 사용자가 Unity Hub 로 깔고 로그인.
+// Unity 프로젝트: 깔린 Unity 에디터 찾기 (2026-11-30, 12/07 판 합침 뒤로는 엔진 셋 중 하나). 앱이 에디터를 싣지 않는다 — Unity 라이선스상 재배포 불가, 사용자가 Unity Hub 로 깔고 로그인.
 // 찾는 순서: 설정 UnityExe → Unity Hub 자리들의 <판>\Editor\Unity.exe 중 (프로젝트가 정한 판 = ProjectSettings\ProjectVersion.txt 가 있으면 그 판, 없으면 가장 높은 판)
 //   Hub 자리 = %ProgramFiles%\Unity\Hub\Editor (기본) · %APPDATA%\UnityHub\secondaryInstallPath.json (Hub 설정에서 바꾼 설치 자리, JSON 문자열 하나)
 //              · %APPDATA%\UnityHub\editors*.json 안의 Unity.exe 경로 (Hub 에 "찾아서 추가" 한 에디터 — 형식이 판마다 달라 문자열만 훑음)

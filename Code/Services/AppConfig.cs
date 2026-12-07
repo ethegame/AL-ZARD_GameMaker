@@ -11,8 +11,9 @@ public sealed class AppConfig
 {
     private const string SettingsFileName = "appsettings.json";
     private const string UserSettingsFileName = "settings.json";
-    // 판마다 다름 (Core/Edition.cs): godot 판 AL-ZARD_GAMEMAKER, unity 판 AL-ZARD_GAMEMAKER_UNITY
-    public static string AppFolderName => GameMaker.Core.Edition.FolderName;
+    // 문서\<이것> (데이터) · %LOCALAPPDATA%\<이것> (설정) · 설치 파일 이름 머리 — 설치기(.iss FolderName)와 같은 값.
+    // 11/30~12/07 의 Unity 판(AL-ZARD_GAMEMAKER_UNITY)은 이 앱에 합쳤다 — 이제 판은 하나
+    public const string AppFolderName = "AL-ZARD_GAMEMAKER";
 
     // %LOCALAPPDATA%\AL-ZARD_GAMEMAKER — 설정·화면 저장소·app.log (설치기의 "데이터도 지울까요" 와 같은 자리)
     public static string LocalAppDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
@@ -35,7 +36,7 @@ public sealed class AppConfig
     public string AgyArgs { get; set; } = "--mode accept-edits"; // 터미널 agy 에 덧붙일 인자. 기본 = 파일 고치기는 묻지 않고 셸 명령은 승인창
     public int ControlPort { get; set; }               // 터미널 claude → 앱 실행 요청 (Services/ControlServer.cs). 0 = 시작할 때 빈 포트를 고름
     public string GodotExe { get; set; } = "";         // 게임 실행·에디터. 비우면 설치 폴더\godot\ → PATH
-    public string UnityExe { get; set; } = "";         // unity 판: Unity 에디터(Unity.exe). 비우면 Unity Hub 가 깐 자리에서 찾음 (ResolveUnityExe)
+    public string UnityExe { get; set; } = "";         // Unity 프로젝트: Unity 에디터(Unity.exe). 비우면 Unity Hub 가 깐 자리에서 찾음 (ResolveUnityExe)
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -251,7 +252,7 @@ public sealed class AppConfig
         return FindOnPath(OperatingSystem.IsWindows() ? "godot.exe" : "godot") ?? "";
     }
 
-    // unity 판: Unity 에디터 실행 파일 (Services/UnityEditors.cs). projectDir 가 정한 판이 깔려 있으면 그것. 못 찾으면 ""
+    // Unity 프로젝트: Unity 에디터 실행 파일 (Services/UnityEditors.cs). projectDir 가 정한 판이 깔려 있으면 그것. 못 찾으면 ""
     public string ResolveUnityExe(string projectDir)
     {
         return UnityEditors.Find(ExpandPath(UnityExe), projectDir)?.Exe ?? "";

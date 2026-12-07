@@ -171,9 +171,8 @@ public sealed class AppUpdater : IDisposable
         {
             return null;
         }
-        // build-installer.ps1 이 만드는 이름 그대로 — 판마다 다름 (godot 판 AL-ZARD_GAMEMAKER-Setup-*, unity 판 AL-ZARD_GAMEMAKER_UNITY-Setup-*).
-        // 한 릴리스에 두 판 설치 파일이 같이 올라감. 이 판 파일이 없는 릴리스는 건너뜀 (다음 릴리스를 기다림)
-        string assetName = Edition.SetupFileName(versionText);
+        // build-installer.ps1 이 만드는 이름 그대로 (AL-ZARD_GAMEMAKER-Setup-<버전>.exe). 이 파일이 없는 릴리스는 건너뜀 (다음 릴리스를 기다림)
+        string assetName = $"{AppConfig.AppFolderName}-Setup-{versionText}.exe";
         if (false == root.TryGetProperty("assets", out JsonElement assets))
         {
             return null;

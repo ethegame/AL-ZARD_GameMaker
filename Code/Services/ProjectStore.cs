@@ -12,10 +12,12 @@ public sealed class Project
     public const string EngineWeb = "web";
     public const string EngineUnity = "unity";
 
-    // 이 판(Core/Edition.cs)의 기본 엔진 — godot 판 = godot, unity 판 = unity
-    public static string DefaultEngine => GameMaker.Core.Edition.Engines[0];
+    // [새 프로젝트] 에서 고를 수 있는 엔진 (앞 = 기본). 2026-12-07 Unity 판을 합침 — 앱 하나에 엔진 셋
+    public static IReadOnlyList<string> Engines { get; } = new[] { EngineGodot, EngineWeb, EngineUnity };
 
-    // 엔진 이름 정규화: godot | web | unity 만 인정, 비었거나 모르는 값(옛 projects.json 포함)은 이 판의 기본 엔진
+    public static string DefaultEngine => EngineGodot;
+
+    // 엔진 이름 정규화: godot | web | unity 만 인정, 비었거나 모르는 값(옛 projects.json 포함)은 기본 엔진(godot)
     public static string NormalizeEngine(string? engine)
     {
         string value = (engine ?? "").Trim().ToLowerInvariant();
@@ -37,7 +39,7 @@ public sealed class Project
     public string Name { get; set; } = "";
     public string GameDir { get; set; } = "";   // 게임 폴더 이름만 (경로는 매번 DataDir\games\<이름> — 데이터 폴더를 옮겨도 따라감)
     public string Created { get; set; } = "";
-    public string Engine { get; set; } = EngineGodot; // "godot" | "web" | "unity" (옛 파일에 없으면 이 판의 기본 엔진)
+    public string Engine { get; set; } = EngineGodot; // "godot" | "web" | "unity" (옛 파일에 없으면 godot)
 
     public bool IsWeb => EngineWeb == Engine;
     public bool IsGodot => EngineGodot == Engine;
@@ -217,9 +219,9 @@ public sealed class ProjectStore
         name = name.Trim();
         ValidateName(name);
         engine = engine.Trim().ToLowerInvariant();
-        if (false == GameMaker.Core.Edition.Engines.Contains(engine))
+        if (false == Project.Engines.Contains(engine))
         {
-            throw new InvalidOperationException($"이 앱에서 고를 수 있는 엔진은 {string.Join(" · ", GameMaker.Core.Edition.Engines)} 입니다.");
+            throw new InvalidOperationException($"이 앱에서 고를 수 있는 엔진은 {string.Join(" · ", Project.Engines)} 입니다.");
         }
 
         folder = folder.Trim();

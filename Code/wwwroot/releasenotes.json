@@ -2,6 +2,16 @@
   "_about": "새 소식 (wwwroot/about.js). 새 버전마다 notes 맨 앞에 한 칸 더한다 (최신이 위, version = GameMaker.csproj <Version>). 글은 친구가 읽는 쉬운 말 — 화면에 보이는 이름으로. 버전이 오르면 앱이 처음 켜질 때 맨 앞 칸을 한 번 저절로 연다 (칸이 없으면 빈 소식이 뜸).",
   "notes": [
     {
+      "version": "1.5.0",
+      "date": "2026-12-07",
+      "title": "🎮 Unity 도 이 앱에서 바로 만들어요",
+      "items": [
+        "[새 프로젝트] 에서 엔진을 Godot · 웹 · Unity 중에 고를 수 있어요. 따로 깔던 AL-ZARD_GameMaker_Unity 는 이제 필요 없어요 (이미 깔았다면 Windows '앱 제거' 에서 지워도 돼요 — 그쪽에서 만든 게임은 문서\\AL-ZARD_GAMEMAKER_UNITY 에 남아 있어요).",
+        "Unity 프로젝트는 Unity Hub 로 깐 Unity 6 에디터를 찾아 써요. 프로그래밍 칸 [▶ 에디터로 열기] 를 처음 누르면 Unity 가 게임 폴더에 프로젝트를 만들어요.",
+        "설치할 때 'Godot 받기' 칸이 생겼어요. Unity 나 웹 게임만 만들 거면 꺼서 90MB 를 아낄 수 있어요. 나중에 Godot 가 필요하면 설치 파일을 한 번 더 실행해 켜면 돼요."
+      ]
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-02",
       "title": "🗺️ 기획 도우미가 길 안내 기법을 더 자세히 알아요",
