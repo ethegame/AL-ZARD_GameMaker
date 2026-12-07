@@ -11,6 +11,7 @@ public partial class MainWindow
 {
     private readonly ClaudeTerminal _terminal;  // 띄우기는 TerminalSession 이, 게임 폴더·팀 문서 경로는 여기서도 읽음
     private readonly GameShelf _games;          // 게임 목록·[▶ 플레이]·웹 서버·목록 타이머 (만드는 곳 = MainWindow 생성자)
+    private readonly EngineSetup _engineSetup;  // 게임 칸의 [Godot 받기]·[Unity Hub 설치·열기] (만드는 곳 = MainWindow 생성자)
     private readonly DispatcherTimer _workflowDebounce = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private FileSystemWatcher? _workflowWatcher;
 
@@ -43,6 +44,7 @@ public partial class MainWindow
     private void DisposeDev()
     {
         _games.Dispose();
+        _engineSetup.Dispose();
         DisposeTeams();
         _workflowWatcher?.Dispose();
         _terminal.Dispose();
@@ -50,7 +52,7 @@ public partial class MainWindow
 
     private void OnDevMessage(string type, JsonNode message)
     {
-        if (_session.OnMessage(type, message))
+        if (_session.OnMessage(type, message) || _engineSetup.OnMessage(type))
         {
             return;
         }

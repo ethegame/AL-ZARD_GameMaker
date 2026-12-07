@@ -34,6 +34,7 @@
 <!--engine:godot-->
 ## Godot 게임 프로젝트 (Godot 프로젝트일 때만 해당)
 - 엔진 = **Godot 4.7.2** (`{GodotExe}`). 언어는 따로 정하지 않았으면 GDScript
+- Godot 를 아직 안 받았으면(위 경로가 괄호 문구) 사장님께 한 번: "프로그래밍 칸의 [Godot 받기] 를 눌러 주세요 (약 90MB, 한 번만)". 그동안에도 기획·`.gd`·`.tscn` 은 계속 쓰고, 실행 확인은 받은 뒤 [새 세션] 에서
 - 위치: `{GameDir}` (처음엔 빈 폴더 — 기획 뒤 여기에 바로 `project.godot` 을 만든다). `project.godot` 이 있으면 현황판 **프로그래밍** 칸에 [▶ 플레이]·[에디터]·[폴더] 로 뜬다 (30초마다 갱신) — 사장님이 결과를 보는 곳. 폴더 이름은 영문
 - Godot 는 텍스트 기반(`.tscn` `.tres` `.gd` `project.godot`)이라 직접 쓰고 고친다. 처음 만들 때 `project.godot` 의 `config/name` = 게임 이름
 - 검증 (실행 창 없이): `"{GodotExe}" --headless --path <프로젝트> --quit` (임포트·스크립트 파싱 오류 확인), 스크립트 하나만 `--headless --check-only --script <파일.gd>`. 콘솔 출력이 필요하면 같은 폴더의 `*_console.exe` 를 쓴다
@@ -57,7 +58,7 @@
 
 <!--engine:unity-->
 ## Unity 게임 프로젝트 (Unity 프로젝트일 때만 해당)
-- 엔진 = **Unity 6** (`{UnityExe}`), 언어 C#. 에디터는 이 앱이 싣지 않는다 — 사장님이 Unity Hub 로 깔고 로그인한 것을 쓴다. 에디터를 못 찾았으면(위 경로가 괄호 문구) 사장님께 한 번: "Unity Hub(unity.com/download)를 깔고 로그인(Personal 무료)한 뒤 Unity 6 에디터를 설치해 주세요". 그동안에도 기획·C# 코드는 계속 쓴다
+- 엔진 = **Unity 6** (`{UnityExe}`), 언어 C#. 에디터는 이 앱이 싣지 않는다 — 사장님이 Unity Hub 로 깔고 로그인한 것을 쓴다. 에디터를 못 찾았으면(위 경로가 괄호 문구) 사장님께 한 번: "프로그래밍 칸의 [Unity Hub 설치] 를 누르고, 다 깔리면 [Unity Hub 열기] 에서 로그인(Personal 무료)한 뒤 Installs 에서 Unity 6 에디터를 설치해 주세요". 그동안에도 기획·C# 코드는 계속 쓴다
 - 위치: `{GameDir}` — 처음엔 빈 폴더. 사장님이 현황판 **프로그래밍** 칸 [▶ 에디터로 열기] 를 누르면 Unity 가 이 폴더에 프로젝트를 만든다 (첫 열기 몇 분). 그 전에도 `Assets/Scripts/` 에 C# 을 써 둘 수 있다. **`ProjectSettings/`·`Packages/`·`Library/` 는 Unity 가 만든다 — 손으로 만들지 않는다** (manifest 를 손으로 쓰면 기본 모듈이 빠진다). 패키지가 필요하면 `Packages/manifest.json` 이 생긴 뒤 dependencies 에 한 줄 더하고 사장님께 알린다
 - **코드로 조립한다**: 장면(`.unity`)·프리팹(`.prefab`)·`.meta` 는 직접 쓰거나 고치지 않는다 (YAML·GUID 참조라 손으로 고치면 깨진다 — `.meta` 는 Unity 가 만든다). 게임 진입점 = 정적 메서드에 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` → 카메라(`Camera.main` 이 있으면 쓰고 없으면 만듦)·오브젝트·UI 를 코드로 만든다. 그러면 어느 장면에서 ▶ 해도 돈다. 장면 편집이 꼭 필요하면 사장님께 에디터에서 할 일을 한두 줄로 부탁한다
 - 규칙·계산 로직은 `UnityEngine` 을 쓰지 않는 순수 C# 클래스(예: `Assets/Scripts/Rules/`)로 나눈다 — 밸런스 숫자는 이 규칙으로 시뮬해서 정한다. `dotnet --list-sdks` 가 되면 `{DataDir}\requests\` 아래 임시 콘솔 프로젝트에 그 파일들을 링크해 `dotnet run` 으로 시뮬 (게임 폴더에 csproj 를 만들지 않는다 — Unity 가 자기 csproj 를 만든다). 안 되면 코드를 꼼꼼히 다시 읽어 확인한다

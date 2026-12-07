@@ -21,7 +21,6 @@ public sealed class ComfyInstaller : IDisposable
     private const long GB = 1024L * 1024 * 1024;
     private const long RefuseFreeBytes = 15 * GB;
     private const long WarnFreeBytes = 30 * GB;
-    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60); // 이만큼 한 바이트도 안 오면 받기 실패
     private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(300);
 
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -238,66 +237,11 @@ public sealed class ComfyInstaller : IDisposable
         }
     }
 
-    private async Task DownloadAsync(string url, string path, long expectedSize, string? sha256, string stage, string label, Action<Progress> report, CancellationToken cancel)
+    // 받기 자체 = Services/Downloader.cs (GodotInstaller 와 공용). 여기선 진행 글을 이 설치기의 Progress 로 바꿔 줌
+    private Task DownloadAsync(string url, string path, long expectedSize, string? sha256, string stage, string label, Action<Progress> report, CancellationToken cancel)
     {
-        using CancellationTokenSource stall = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        stall.CancelAfter(StallTimeout);
-        try
-        {
-            using HttpResponseMessage response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, stall.Token);
-            response.EnsureSuccessStatusCode();
-            long total = response.Content.Headers.ContentLength ?? expectedSize;
-            using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            await using (Stream source = await response.Content.ReadAsStreamAsync(stall.Token))
-            await using (FileStream target = new(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
-            {
-                byte[] buffer = new byte[1 << 20];
-                long received = 0;
-                Stopwatch clock = Stopwatch.StartNew();
-                TimeSpan nextReport = TimeSpan.Zero;
-                while (true)
-                {
-                    stall.CancelAfter(StallTimeout);
-                    int read = await source.ReadAsync(buffer, stall.Token);
-                    if (0 == read)
-                    {
-                        break;
-                    }
-
-                    hash.AppendData(buffer, 0, read);
-                    await target.WriteAsync(buffer.AsMemory(0, read), cancel);
-                    received += read;
-                    if (clock.Elapsed >= nextReport)
-                    {
-                        nextReport = clock.Elapsed + ReportInterval;
-                        double percent = total > 0 ? 100.0 * received / total : -1;
-                        string format = total > 0 && total < 100 * 1024 * 1024 ? "N1" : "N0"; // 7zr.exe(0.6MB) 같은 작은 파일은 소수 한 자리
-                        string amount = total > 0
-                            ? $"{ToMb(received).ToString(format)} / {ToMb(total).ToString(format)} MB ({percent:0}%)"
-                            : $"{ToMb(received).ToString(format)} MB";
-                        report(new Progress(stage, $"{label}… {amount}", percent));
-                    }
-                }
-
-                if (expectedSize > 0 && received != expectedSize)
-                {
-                    throw new IOException($"받은 크기가 달라요 ({received:N0} / {expectedSize:N0} 바이트). 다시 눌러 주세요.");
-                }
-            }
-
-            if (null != sha256)
-            {
-                string actual = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-                if (actual != sha256)
-                {
-                    throw new IOException("받은 파일이 원본과 달라요 (SHA256 불일치). 다시 눌러 주세요.");
-                }
-            }
-        }
-        catch (OperationCanceledException) when (false == cancel.IsCancellationRequested)
-        {
-            throw new IOException($"인터넷이 {StallTimeout.TotalSeconds:0}초 동안 멈춰서 받기를 그만뒀어요. 연결을 확인하고 다시 눌러 주세요.");
-        }
+        return Downloader.DownloadAsync(_http, url, path, expectedSize, HashAlgorithmName.SHA256, sha256, label,
+            (text, percent) => report(new Progress(stage, text, percent)), cancel);
     }
 
     // 7-Zip: x = 폴더 구조대로 풀기, -bsp1 = 진행률(%)을 표준 출력으로 (줄바꿈 대신 \b 로 덮어쓰므로 글자 단위로 읽음)
@@ -520,11 +464,6 @@ public sealed class ComfyInstaller : IDisposable
         {
             // 다음에 다시
         }
-    }
-
-    private static double ToMb(long bytes)
-    {
-        return bytes / (1024.0 * 1024.0);
     }
 
     public static string ToGb(long bytes)

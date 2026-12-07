@@ -148,14 +148,18 @@ public sealed class GameShelf : IDisposable
         string engineName = isWeb ? "웹" : Project.EngineLabel(engine);
         string empty = 0 == gameRoot.Length ? "프로젝트 없음 — [새 프로젝트]" : (isWeb ? "아직 index.html 없음 — 오른쪽 AI 에게 기획부터 시켜 보세요" : "아직 Godot 프로젝트 없음 — 오른쪽 AI 에게 기획부터 시켜 보세요");
         // tool = 그 엔진 실행 파일이 있나 (웹은 늘 true — 브라우저로 엶)
+        // setup = 게임 칸 아래 준비 버튼 (games.js): godot = [Godot 받기] · unity-hub = [Unity Hub 설치] · unity-editor = [Unity Hub 열기] · "" = 없음 (EngineSetup 이 처리)
         bool tool = true;
+        string setup = "";
         if (isUnity)
         {
             string unityExe = _config.ResolveUnityExe(gameRoot);
             tool = unityExe.Length > 0 && File.Exists(unityExe);
             if (false == tool)
             {
-                hint = UnityMissing;
+                bool hasHub = UnityHub.FindExe().Length > 0;
+                hint = hasHub ? UnityEditorMissing : UnityHubMissing;
+                setup = hasHub ? "unity-editor" : "unity-hub";
             }
         }
         else if (false == isWeb)
@@ -165,16 +169,23 @@ public sealed class GameShelf : IDisposable
             if (false == tool && gameRoot.Length > 0)
             {
                 hint = GodotMissing;
+                setup = "godot";
             }
         }
 
-        _post(new { t = "games", items = games, tool, empty, hint, engine = gameRoot.Length > 0 ? engine : "", engineName });
+        _post(new { t = "games", items = games, tool, empty, hint, setup, engine = gameRoot.Length > 0 ? engine : "", engineName });
     }
 
     private const string UnityVersionFile = "ProjectSettings/ProjectVersion.txt";
-    // 설치 때 'Godot 받기' 를 끄면 없음 (Unity·웹만 쓰는 사람) — 같은 설치 파일을 다시 실행해 켜면 받음
-    private const string GodotMissing = "Godot 를 찾지 못했어요 — 설치 파일을 한 번 더 실행해 'Godot 받기' 를 켜 주세요 (만든 것은 그대로예요)";
-    private const string UnityMissing ="Unity 에디터를 찾지 못했어요 — Unity Hub(unity.com/download)를 깔고 로그인한 뒤 Unity 6 에디터를 설치해 주세요";
+    // 1.6.0~ 설치기는 Godot 를 받지 않음 — 처음 Godot 프로젝트를 열면 여기서 [Godot 받기] (Services/GodotInstaller.cs)
+    private const string GodotMissing = "Godot 프로젝트를 돌리려면 게임 엔진 Godot 가 필요해요 — 아래 [Godot 받기] 를 눌러 주세요 (약 90MB, 한 번만)";
+    private const string UnityHubMissing = "Unity 프로젝트를 돌리려면 Unity Hub 와 Unity 6 에디터가 필요해요 — 아래 [Unity Hub 설치] 부터 눌러 주세요";
+    private const string UnityEditorMissing = "Unity 에디터를 찾지 못했어요 — [Unity Hub 열기] 에서 로그인(Personal 무료)한 뒤 Installs 에서 Unity 6 에디터를 설치해 주세요";
+
+    private static string UnityExeMissing()
+    {
+        return UnityHub.FindExe().Length > 0 ? UnityEditorMissing : UnityHubMissing;
+    }
 
     private bool IsWeb()
     {
@@ -268,7 +279,7 @@ public sealed class GameShelf : IDisposable
         string exe = _config.ResolveGodotExe();
         if (0 == exe.Length || false == File.Exists(exe))
         {
-            throw new InvalidOperationException("Godot 를 찾지 못했습니다 — AL-ZARD_GameMaker 설치 파일을 다시 실행하면 함께 들어옵니다.");
+            throw new InvalidOperationException(GodotMissing);
         }
 
         ProcessStartInfo info = new(exe) { WorkingDirectory = projectDir, UseShellExecute = false };
@@ -288,7 +299,7 @@ public sealed class GameShelf : IDisposable
         string exe = _config.ResolveUnityExe(projectDir);
         if (0 == exe.Length || false == File.Exists(exe))
         {
-            throw new InvalidOperationException(UnityMissing);
+            throw new InvalidOperationException(UnityExeMissing());
         }
 
         if (IsUnityProjectOpen(projectDir))

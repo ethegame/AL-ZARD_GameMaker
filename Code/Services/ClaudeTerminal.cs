@@ -320,7 +320,7 @@ public sealed class ClaudeTerminal : IDisposable
             .Replace("{Ai}", AiEngines.ToolName(Ai))
             .Replace("{Engine}", engineName)
             .Replace("{SpriteDir}", isUnity ? "Assets/Resources/Sprites" : "assets/sprites")
-            .Replace("{UnityExe}", unityExe.Length > 0 ? unityExe : "(Unity 에디터를 찾지 못함 — 사장님이 Unity Hub 로 Unity 6 을 깔아야 함)")
+            .Replace("{UnityExe}", unityExe.Length > 0 ? unityExe : "(Unity 에디터를 찾지 못함 — 사장님이 프로그래밍 칸의 [Unity Hub 설치]·[Unity Hub 열기] 로 Hub 를 깔고 로그인해 Unity 6 을 깔아야 함)")
             .Replace("{UnityLog}", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Unity", "Editor", "Editor.log"))
             .Replace("{DataDir}", _dataDir)
             .Replace("{ComfyRoot}", comfyRoot.Length > 0 ? comfyRoot : "(없음 — 그림 도구를 아직 설치하지 않음)")
@@ -328,7 +328,7 @@ public sealed class ClaudeTerminal : IDisposable
             .Replace("{ControlPort}", _config.ControlPort.ToString())
             .Replace("{TeamDocs}", TeamDocsPath.Length > 0 ? TeamDocsPath : "(프로젝트 없음 — 사장님이 맨 위 [새 프로젝트] 를 눌러야 함)")
             .Replace("{GameDir}", GameDir.Length > 0 ? GameDir : "(프로젝트 없음)")
-            .Replace("{GodotExe}", godotExe.Length > 0 ? Resolve(godotExe) : "(Godot 를 찾지 못함 — AL-ZARD_GameMaker 를 다시 설치하면 들어옵니다)");
+            .Replace("{GodotExe}", godotExe.Length > 0 ? Resolve(godotExe) : "(Godot 를 아직 안 받음 — 사장님이 프로그래밍 칸의 [Godot 받기] 를 누르면 들어오고, 그 뒤 [새 세션] 부터 이 자리에 경로가 채워짐)");
     }
 
     // <!--engine:godot--> … <!--/engine--> 처럼 줄 단위로 싼 절은 그 게임 엔진일 때만 남긴다 (표시 줄은 항상 지움)

@@ -57,6 +57,7 @@ public partial class MainWindow : IDisposable
         _comfySetup = new ComfySetup(_host.Dispatcher, Post, _host.Log, SetComfyRootAsync);
         // _projects 는 InitializeDev 안에서 만들어짐 → 지금 프로젝트는 부를 때 읽음
         _games = new GameShelf(_config, _dataDir, _terminal, () => _projects.Current, Post, PostError, OpenExternalUrl);
+        _engineSetup = new EngineSetup(_host.Dispatcher, Post, _host.Log, OpenExternalUrl, () => _games.Post());
         InitializeDev();
 
         // 포트 0 = 빈 포트 자동. 실제 포트를 설정에 적어 두면 터미널 context 의 {ControlPort} 가 그 값으로 채워짐
