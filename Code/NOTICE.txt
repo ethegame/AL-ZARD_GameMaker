@@ -26,3 +26,8 @@ AL-ZARD_GameMaker — 함께 들어 있는 다른 사람의 저작물 (Third-par
    - Godot 엔진 4.7.2 — MIT (https://godotengine.org/license) — 설치 폴더\godot
    - .NET 런타임 · Microsoft Edge WebView2 런타임 — Microsoft 배포 조건
    - Claude Code — 각자 설치·로그인 (Anthropic 이용 약관)
+
+3. 스프라이트 스태킹 도구 (template\리소스\스프라이트_스태킹\)
+   - 원문: sprite-stacking (Daniel White, https://github.com/danielwh2/sprite-stacking) — views_to_slices.py · SKILL.md · references/engines.md
+   - 라이선스: MIT — template\리소스\스프라이트_스태킹\LICENSE_sprite-stacking.txt
+   - 원문 그대로 옮겼고(SKILL.md → 원문_SKILL.md, engines.md → 원문_engines.md 로 이름만 바꿈), 작업법.md 는 이 앱이 쓴 한국어 요약입니다.

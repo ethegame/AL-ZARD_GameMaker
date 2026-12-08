@@ -16,6 +16,8 @@ public sealed class EngineSetup : IDisposable
     private readonly Action<string> _openUrl;
     private readonly Action _onChanged;
     private CancellationTokenSource? _cancel; // null = Godot 받는 중 아님 (UI 스레드에서만)
+    private bool _macPageOpened;              // 맥: 이번 실행에서 Godot 내려받기 페이지를 이미 열었음 (다시 누르면 찾기만)
+    private const string GodotMacPage = "https://godotengine.org/download/macos/";
 
     public EngineSetup(Dispatcher dispatcher, Action<object> post, Action<string> log, Action<string> openUrl, Action onChanged)
     {
@@ -64,6 +66,20 @@ public sealed class EngineSetup : IDisposable
     {
         if (null != _cancel || _godot.IsBusy)
         {
+            return;
+        }
+
+        // 맥 (1.8.0): 자동 받기 대신 공식 내려받기 페이지 → 사용자가 Godot.app 을 응용 프로그램 폴더로 옮김 → 버튼을 다시 누르면 찾음 (AppConfig.ResolveGodotExe)
+        if (false == OperatingSystem.IsWindows())
+        {
+            if (false == _macPageOpened)
+            {
+                _macPageOpened = true;
+                _openUrl(GodotMacPage);
+            }
+
+            PostState(busy: false, text: "브라우저에서 Godot 를 받아 Godot.app 을 응용 프로그램 폴더로 옮겨 주세요. 옮긴 뒤 이 버튼을 다시 누르면 찾아요.", percent: -1, error: "");
+            _onChanged();
             return;
         }
 

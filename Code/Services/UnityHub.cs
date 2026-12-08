@@ -14,6 +14,14 @@ public static class UnityHub
     // Hub 실행 파일. 기본 = %ProgramFiles%\Unity Hub, 사용자 설치 = %LOCALAPPDATA%\Programs\Unity Hub. 없으면 ""
     public static string FindExe()
     {
+        if (false == OperatingSystem.IsWindows())
+        {
+            // 맥 (1.8.0): 앱 묶음 폴더 자체 — Open 이 UseShellExecute(= macOS open)로 띄움
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string[] apps = { "/Applications/Unity Hub.app", Path.Combine(home, "Applications", "Unity Hub.app") };
+            return apps.FirstOrDefault(Directory.Exists) ?? "";
+        }
+
         string[] candidates =
         {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Unity Hub", "Unity Hub.exe"),

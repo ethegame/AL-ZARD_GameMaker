@@ -85,6 +85,9 @@
   - 있으면: 모델 가중치 `{ComfyRoot}\ComfyUI\models\<종류>\`, 커스텀 노드 `{ComfyRoot}\ComfyUI\custom_nodes\`, Python `{ComfyRoot}\python_embeded\python.exe`
   - 그래픽카드 메모리(VRAM)는 PC 마다 다르다 — 큰 모델을 받기 전에 `nvidia-smi` 로 확인할 것
 
+## 돌아가는 도트 소품 (스프라이트 스태킹)
+사장님이 "돌아가는/360도 도트", "스프라이트 스태킹" 을 말하거나 탑다운 게임 소품(차·상자·나무·집)을 돌려야 하면 `{TeamDocs}\리소스\스프라이트_스태킹\작업법.md` 를 읽고 그대로 한다 (네 장 그림 → 같은 폴더 `views_to_slices.py` 로 깎기 → 확인 그림 보기 → 엔진에 쌓아 그리기).
+
 ## 그림 "○○ 만들어줘"
 사장님이 캐릭터·몬스터·아이템 등을 "만들어줘" 하면 묻지 말고 바로 만든다. 기본은 **2D 스프라이트**, 투명 배경. **그림 = GPT 가 기본, ComfyUI 는 예비** (사장님이 ComfyUI 를 콕 집어 말하면 ComfyUI 로).
 <!--ai:gpt-->

@@ -13,7 +13,9 @@ function render(state) {
     if (hasUpdate) {
         button.textContent = `⬆ 업데이트 ${state.version}`;
         button.disabled = 'busy' === state.state;
-        button.title = `새 버전 ${state.version} 이 나왔어요 (지금 ${state.current}). 누르면 받아서 설치하고 다시 켜요 — 만든 게임·문서는 그대로예요.`;
+        button.title = 'mac' === Host.os
+            ? `새 버전 ${state.version} 이 나왔어요 (지금 ${state.current}). 누르면 브라우저로 받아요 — 만든 게임·문서는 그대로예요.`
+            : `새 버전 ${state.version} 이 나왔어요 (지금 ${state.current}). 누르면 받아서 설치하고 다시 켜요 — 만든 게임·문서는 그대로예요.`;
     }
     note.hidden = !hasNote;
     note.textContent = hasNote ? state.note : '';
@@ -22,7 +24,9 @@ function render(state) {
 
 $('btn-update').onclick = () => {
     const version = $('btn-update').textContent.replace('⬆ 업데이트 ', '');
-    const ok = window.confirm(`AL-ZARD_GameMaker ${version} 로 업데이트할까요?\n\n· 새 버전을 받은 뒤 앱이 꺼지고, 설치가 끝나면 새 버전으로 다시 켜져요 (1~2분)\n· 만든 게임·문서·설정은 그대로예요\n· 열려 있던 Claude 대화는 다시 켜진 뒤 [이어 하기] 로 이어 갈 수 있어요`);
+    const ok = 'mac' === Host.os
+        ? window.confirm(`AL-ZARD_GameMaker ${version} 을 받을까요?\n\n· 브라우저로 새 버전 zip 을 받아요\n· 앱을 끄고, zip 을 풀어 나온 앱을 응용 프로그램 폴더의 옛 앱과 바꿔 주세요\n· 만든 게임·문서·설정은 그대로예요`)
+        : window.confirm(`AL-ZARD_GameMaker ${version} 로 업데이트할까요?\n\n· 새 버전을 받은 뒤 앱이 꺼지고, 설치가 끝나면 새 버전으로 다시 켜져요 (1~2분)\n· 만든 게임·문서·설정은 그대로예요\n· 열려 있던 Claude 대화는 다시 켜진 뒤 [이어 하기] 로 이어 갈 수 있어요`);
     if (ok) {
         Host.post({ t: 'update-start' });
     }

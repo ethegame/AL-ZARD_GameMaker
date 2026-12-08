@@ -31,8 +31,12 @@ function buttonsFor(engine) {
 
 // 엔진 준비 (C# = Views/EngineSetup.cs). setup = games 메시지가 정함: godot · unity-hub · unity-editor · '' (필요 없음)
 const SETUP_BUTTONS = {
-    'godot': ['Godot 받기', 'engine-godot-install', '게임 엔진 Godot 4.7.2 를 이 앱 폴더에 받아요 (약 90MB, 공식 파일인지 확인한 뒤 풀어요)'],
-    'unity-hub': ['Unity Hub 설치', 'engine-unity-hub-install', 'Windows 앱 설치기(winget)로 Unity Hub 를 깔아요 — 새 창이 뜨고 "예" 를 눌러야 할 수 있어요'],
+    'godot': 'mac' === Host.os
+        ? ['Godot 받기', 'engine-godot-install', 'Godot 내려받기 페이지를 열어요 — 받은 Godot.app 을 응용 프로그램 폴더로 옮긴 뒤 다시 누르면 찾아요']
+        : ['Godot 받기', 'engine-godot-install', '게임 엔진 Godot 4.7.2 를 이 앱 폴더에 받아요 (약 90MB, 공식 파일인지 확인한 뒤 풀어요)'],
+    'unity-hub': 'mac' === Host.os
+        ? ['Unity Hub 설치', 'engine-unity-hub-install', 'Unity 내려받기 페이지를 열어요 — Unity Hub 를 받아 응용 프로그램 폴더에 깔아 주세요']
+        : ['Unity Hub 설치', 'engine-unity-hub-install', 'Windows 앱 설치기(winget)로 Unity Hub 를 깔아요 — 새 창이 뜨고 "예" 를 눌러야 할 수 있어요'],
     'unity-editor': ['Unity Hub 열기', 'engine-unity-hub-open', 'Unity Hub 를 열어요 — 로그인한 뒤 Installs 에서 Unity 6 에디터를 깔아 주세요'],
 };
 let setupKind = '';

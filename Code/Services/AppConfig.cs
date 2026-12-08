@@ -249,7 +249,49 @@ public sealed class AppConfig
             }
         }
 
-        return FindOnPath(OperatingSystem.IsWindows() ? "godot.exe" : "godot") ?? "";
+        string? onPath = FindOnPath(OperatingSystem.IsWindows() ? "godot.exe" : "godot");
+        if (null != onPath || OperatingSystem.IsWindows())
+        {
+            return onPath ?? "";
+        }
+
+        return FindMacGodotApp() ?? "";
+    }
+
+    // 맥 (1.8.0): 응용 프로그램 폴더(/Applications · ~/Applications)의 Godot*.app — 맥은 [Godot 받기] 가 공식 내려받기 쪽을 열고 사용자가 거기로 옮김.
+    // 여럿이면 이름이 Godot.app 인 것 먼저, 그다음 이름 역순 (판 번호가 붙은 이름이면 높은 판)
+    private static string? FindMacGodotApp()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        foreach (string root in new[] { "/Applications", Path.Combine(home, "Applications") })
+        {
+            if (false == Directory.Exists(root))
+            {
+                continue;
+            }
+
+            string[] apps;
+            try
+            {
+                apps = Directory.GetDirectories(root, "Godot*.app");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            string? exe = apps
+                .OrderByDescending(app => string.Equals(Path.GetFileName(app), "Godot.app", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(app => app, StringComparer.OrdinalIgnoreCase)
+                .Select(app => Path.Combine(app, "Contents", "MacOS", "Godot"))
+                .FirstOrDefault(File.Exists);
+            if (null != exe)
+            {
+                return exe;
+            }
+        }
+
+        return null;
     }
 
     // Unity 프로젝트: Unity 에디터 실행 파일 (Services/UnityEditors.cs). projectDir 가 정한 판이 깔려 있으면 그것. 못 찾으면 ""

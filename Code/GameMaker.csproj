@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- AL-ZARD_GameMaker — Photino(웹뷰 창) 하나, Windows 판. WinExe = 콘솔 창 없이.
+    <!-- AL-ZARD_GameMaker — Photino(웹뷰 창) 하나, Windows 판 (맥판 = Installer/build-mac.ps1 이 같은 소스를 osx 로 publish, 1.8.0~). WinExe = 콘솔 창 없이.
          버전 = 이 <Version> 하나 (설치 파일 이름·제거 목록·릴리즈 노트가 다 이걸 씀). 한 번 뽑은 버전은 다시 뽑지 않음 -->
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
@@ -10,7 +10,7 @@
     <RootNamespace>GameMaker</RootNamespace>
     <AssemblyName>GameMaker</AssemblyName>
     <Product>AL-ZARD_GameMaker</Product>
-    <Version>1.6.0</Version>
+    <Version>1.8.0</Version>
     <SelfContained>false</SelfContained>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
   </PropertyGroup>

@@ -9,7 +9,8 @@ using GameMaker.Core;
 
 namespace GameMaker.Services;
 
-// [⬆ 업데이트 <버전>] — 새 판을 GitHub 릴리스(공개 저장소)에서 받아 설치까지 한 번에. Windows 만 (맥이면 아무것도 보이지 않고 확인도 안 함).
+// [⬆ 업데이트 <버전>] — 새 판을 GitHub 릴리스(공개 저장소)에서 받아 설치까지 한 번에.
+// 맥 (1.8.0): 확인은 같고 찾는 파일 = 맥 zip (MacAssetName — build-mac.ps1 이 만드는 이름). 누르면 그 zip 을 브라우저로 받게만 하고, 바꿔 끼우기는 사용자가 (설치기가 없음).
 // 자리 = 화면 오른쪽 아래 [새 소식] 옆 (index.html #update-row, wwwroot/update.js). 새 소식을 찾는 곳이라 같은 곳에 둠.
 // 확인 = 켜고 20초 뒤 + 6시간마다 로그인 없이 GET releases/latest (한도 = 시간당 60번). 실패·한도 초과·저장소 없음(404)은 app.log 에만 남기고 화면은 조용히.
 // 누르면(화면에서 확인 한 번) → 설치 파일을 데이터 폴더 updates 에 받기(진행 %, 크기·해시 대조) →
@@ -74,10 +75,6 @@ public sealed class AppUpdater : IDisposable
 
     public void Start()
     {
-        if (false == OperatingSystem.IsWindows())
-        {
-            return;
-        }
         // GitHub API 는 User-Agent 가 없으면 거절
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"AL-ZARD_GameMaker/{CurrentVersion()}");
         ReadLastResult();
@@ -95,10 +92,6 @@ public sealed class AppUpdater : IDisposable
     // 화면이 준비됐을 때(또는 상태가 바뀔 때) 지금 상태를 보냄
     public void PostState()
     {
-        if (false == OperatingSystem.IsWindows())
-        {
-            return;
-        }
         string state = "none";
         string version = "";
         if (null != _latest)
@@ -172,7 +165,7 @@ public sealed class AppUpdater : IDisposable
             return null;
         }
         // build-installer.ps1 이 만드는 이름 그대로 (AL-ZARD_GAMEMAKER-Setup-<버전>.exe). 이 파일이 없는 릴리스는 건너뜀 (다음 릴리스를 기다림)
-        string assetName = $"{AppConfig.AppFolderName}-Setup-{versionText}.exe";
+        string assetName = OperatingSystem.IsWindows() ? $"{AppConfig.AppFolderName}-Setup-{versionText}.exe" : MacAssetName(versionText);
         if (false == root.TryGetProperty("assets", out JsonElement assets))
         {
             return null;
@@ -215,6 +208,13 @@ public sealed class AppUpdater : IDisposable
         return null;
     }
 
+    // build-mac.ps1 이 만드는 맥 zip 이름 (칩별 두 개 — 이 맥의 칩 것)
+    public static string MacAssetName(string versionText)
+    {
+        string arch = System.Runtime.InteropServices.Architecture.Arm64 == System.Runtime.InteropServices.RuntimeInformation.OSArchitecture ? "arm64" : "x64";
+        return $"{AppConfig.AppFolderName}-mac-{arch}-{versionText}.zip";
+    }
+
     private static string ReadString(JsonElement element, string name)
     {
         if (false == element.TryGetProperty(name, out JsonElement value))
@@ -234,8 +234,17 @@ public sealed class AppUpdater : IDisposable
     public async Task StartAsync()
     {
         ReleaseInfo? release = _latest;
-        if (null == release || true == _isBusy || false == OperatingSystem.IsWindows())
+        if (null == release || true == _isBusy)
         {
+            return;
+        }
+        if (false == OperatingSystem.IsWindows())
+        {
+            // 맥: 받기는 브라우저가 (다운로드 폴더) — 앱이 자기 묶음을 갈아 끼우지 않음
+            _log($"맥 업데이트: 브라우저로 받기 {release.AssetName}");
+            DesktopShell.Open(release.AssetUrl);
+            SetNote("브라우저로 새 버전을 받았어요 — 앱을 끄고, 받은 zip 을 풀어 나온 AL-ZARD_GameMaker 를 응용 프로그램 폴더의 옛 앱과 바꿔 주세요.", false);
+            PostState();
             return;
         }
         string notInstalled = CheckInstalledCopy();
