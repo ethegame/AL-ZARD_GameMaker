@@ -17,6 +17,7 @@ import glob
 import json
 import math
 import os
+import re
 import sys
 
 try:
@@ -180,14 +181,25 @@ def gen_frames(kind, frames, cell, seed, edge_color, core_color):
 
 
 # ---------------------------------------------------------------- 묶기
-def load_frames(src, luma_alpha, black=0):
-    paths = sorted(glob.glob(os.path.join(src, "*.png")))
+def natural_key(path):
+    """f2 가 f10 앞에 오게 — 숫자 부분은 숫자로 비교 (0 채움 없는 렌더 이름 대비)."""
+    name = os.path.basename(path).lower()
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)]
+
+
+def has_alpha(im):
+    return im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info)
+
+
+def load_frames(src, luma_alpha, black=0, n=0):
+    paths = sorted(glob.glob(os.path.join(src, "*.png")), key=natural_key)
     if not paths:
         sys.exit(f"PNG 가 없습니다: {src}")
+    paths = pick(paths, n)                      # 고를 칸만 연다 — 큰 렌더 수백 장을 다 올리지 않게
     frames = []
     for p in paths:
         im = Image.open(p)
-        if luma_alpha or im.mode not in ("RGBA", "LA"):
+        if luma_alpha or not has_alpha(im):
             g = im.convert("L")
             if black > 0:                       # 어두운 바닥·잡티를 투명으로: black 이하 = 0, 그 위는 다시 0~255 로 늘림
                 g = g.point(lambda v: 0 if v <= black else min(255, round((v - black) * 255 / (255 - black))))
@@ -297,7 +309,7 @@ def main():
     else:
         if not 0 <= a.black <= 254:
             sys.exit("--black 0~254")
-        frames = pick(load_frames(a.src, a.luma_alpha, a.black), a.frames)
+        frames = load_frames(a.src, a.luma_alpha, a.black, a.frames)
         if a.trim:
             frames = trim_union(frames)
         frames = [fit(f, a.cell) for f in frames]

@@ -4,3 +4,4 @@ Code/obj/
 *.user
 Release/*.xml
 backup/
+__pycache__/
