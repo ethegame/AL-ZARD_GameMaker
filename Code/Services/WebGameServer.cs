@@ -9,8 +9,17 @@ namespace GameMaker.Services;
 // 웹 게임 폴더를 127.0.0.1 포트로 내주는 작은 정적 파일 서버.
 // file:// 에서는 ES 모듈·fetch 가 막혀서 필요하다. [▶ 플레이] 를 누를 때 켜고 앱이 끝날 때 끈다.
 // 게임 폴더 밖 경로·숨김 점 경로·링크 폴더는 거부한다 (읽기 전용 GET/HEAD 만).
+// 자동 새로 고침: 게임 폴더 파일이 바뀌면 열린 탭이 다시 불러온다 — .html 응답에 /__gm/reload.js 를 끼우고,
+// 그 스크립트가 /__gm/reload (SSE) 를 듣는다. 게임 폴더의 파일 자체는 건드리지 않는다.
 public sealed class WebGameServer : IDisposable
 {
+    private const string ReloadEventsPath = "/__gm/reload";
+    private const string ReloadScriptPath = "/__gm/reload.js";
+    private static readonly byte[] ReloadScript =
+        "(() => { if (!window.EventSource) { return; } const listen = () => { const es = new EventSource('/__gm/reload'); es.onmessage = () => location.reload(); es.onerror = () => { if (es.readyState === EventSource.CLOSED) { setTimeout(listen, 5000); } }; }; listen(); })();\n"u8.ToArray();
+    private static readonly byte[] ReloadTag = "<script src=\"/__gm/reload.js\"></script>"u8.ToArray();
+    private static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(5); // 닫힌 탭의 연결을 늦어도 5초 안에 알아채 자리를 비운다
+
     private static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         [".html"] = "text/html; charset=utf-8",
@@ -37,6 +46,7 @@ public sealed class WebGameServer : IDisposable
 
     private readonly object _lock = new();
     private HttpListener? _listener;
+    private ReloadNotifier? _reload;
     private string _root = "";
     private int _port;
 
@@ -124,7 +134,9 @@ public sealed class WebGameServer : IDisposable
     {
         _listener = listener;
         string root = _root;
-        _ = Task.Run(() => Loop(listener, root, port));
+        ReloadNotifier reload = new(root);
+        _reload = reload;
+        _ = Task.Run(() => Loop(listener, root, port, reload));
         return port;
     }
 
@@ -137,7 +149,7 @@ public sealed class WebGameServer : IDisposable
         return port;
     }
 
-    private async Task Loop(HttpListener listener, string root, int port)
+    private static async Task Loop(HttpListener listener, string root, int port, ReloadNotifier reload)
     {
         while (listener.IsListening)
         {
@@ -151,11 +163,11 @@ public sealed class WebGameServer : IDisposable
                 return;
             }
 
-            _ = Task.Run(() => Handle(context, root, port));
+            _ = Task.Run(() => Handle(context, root, port, reload));
         }
     }
 
-    private static void Handle(HttpListenerContext context, string root, int port)
+    private static async Task Handle(HttpListenerContext context, string root, int port, ReloadNotifier reload)
     {
         try
         {
@@ -165,15 +177,51 @@ public sealed class WebGameServer : IDisposable
             response.Headers["X-Content-Type-Options"] = "nosniff";
             bool hostOk = request.Headers["Host"] == $"127.0.0.1:{port}"; // 다른 호스트 이름으로 들어오는 요청(DNS 리바인딩) 거부
             bool methodOk = request.HttpMethod is "GET" or "HEAD";
-            string? file = hostOk && methodOk ? ResolveFile(root, request.Url?.AbsolutePath ?? "/") : null;
+            bool headOnly = "HEAD" == request.HttpMethod;
+            string urlPath = request.Url?.AbsolutePath ?? "/";
+            if (hostOk && methodOk && ReloadEventsPath == urlPath && false == headOnly)
+            {
+                // 브라우저는 같은 주소에 동시 연결 6개까지 — 새로 고침 연결이 그걸 다 쥐면 게임 파일 요청이 멈춘다.
+                // 상한을 넘으면 204 (EventSource 는 204 를 받으면 다시 시도하지 않음 — 그 탭만 자동 새로 고침이 빠짐)
+                if (false == reload.TryEnter())
+                {
+                    Reply(response, 204, "text/plain; charset=utf-8", Array.Empty<byte>(), headOnly: true);
+                    return;
+                }
+
+                try
+                {
+                    await ServeReloadEvents(response, reload);
+                }
+                finally
+                {
+                    reload.Leave();
+                }
+
+                return;
+            }
+
+            if (hostOk && methodOk && ReloadScriptPath == urlPath)
+            {
+                Reply(response, 200, "text/javascript; charset=utf-8", ReloadScript, headOnly);
+                return;
+            }
+
+            string? file = hostOk && methodOk ? ResolveFile(root, urlPath) : null;
             if (null == file)
             {
-                Reply(response, hostOk && methodOk ? 404 : 403, "text/plain; charset=utf-8", "not found"u8.ToArray(), headOnly: false);
+                Reply(response, hostOk && methodOk ? 404 : 403, "text/plain; charset=utf-8", "not found"u8.ToArray(), headOnly); // HEAD 에 본문을 쓰면 HttpListener 가 연결을 끊는다
                 return;
             }
 
             string type = ContentTypes.TryGetValue(Path.GetExtension(file), out string? known) ? known : "application/octet-stream";
-            Reply(response, 200, type, File.ReadAllBytes(file), headOnly: "HEAD" == request.HttpMethod);
+            byte[] body = File.ReadAllBytes(file);
+            if (type.StartsWith("text/html", StringComparison.Ordinal))
+            {
+                body = InjectReloadTag(body);
+            }
+
+            Reply(response, 200, type, body, headOnly);
         }
         catch (Exception)
         {
@@ -187,6 +235,106 @@ public sealed class WebGameServer : IDisposable
                 // 이미 끊긴 연결
             }
         }
+    }
+
+    // SSE 한 연결: 파일이 바뀌면 "data: reload", 아니면 20초마다 주석 한 줄(끊긴 탭을 알아채려고). 서버가 닫히면 끝
+    private static async Task ServeReloadEvents(HttpListenerResponse response, ReloadNotifier reload)
+    {
+        response.StatusCode = 200;
+        response.ContentType = "text/event-stream; charset=utf-8";
+        response.SendChunked = true;
+        Stream output = response.OutputStream;
+        try
+        {
+            (long seen, Task changed) = reload.Snapshot();
+            await output.WriteAsync(": gm\n\n"u8.ToArray());
+            await output.FlushAsync();
+            while (false == reload.Closed)
+            {
+                await Task.WhenAny(changed, Task.Delay(PingInterval));
+                if (reload.Closed)
+                {
+                    break;
+                }
+
+                (long version, Task next) = reload.Snapshot();
+                if (version != seen)
+                {
+                    // 탭이 곧 다시 불러오니 이 연결은 여기서 닫아 자리를 바로 비운다
+                    await output.WriteAsync("data: reload\n\n"u8.ToArray());
+                    await output.FlushAsync();
+                    break;
+                }
+
+                changed = next;
+                await output.WriteAsync(": ping\n\n"u8.ToArray());
+                await output.FlushAsync();
+            }
+
+            response.Close();
+        }
+        catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // 탭이 닫혔거나 서버가 꺼짐
+            response.Abort();
+        }
+    }
+
+    // 새로 고침 스크립트 태그를 첫 <head …> 바로 뒤에 (없으면 첫 <html …> 뒤, 그것도 없으면 첫 <!doctype …> 뒤, 다 없으면 맨 앞).
+    // 문서 앞쪽 태그라 인라인 스크립트 문자열 안의 '</body>' 에 잘못 끼울 일이 없다. 바이트로 찾아 원래 인코딩을 건드리지 않는다
+    public static byte[] InjectReloadTag(byte[] html)
+    {
+        int at = AfterOpenTag(html, "<head"u8);
+        if (at < 0)
+        {
+            at = AfterOpenTag(html, "<html"u8);
+        }
+
+        if (at < 0)
+        {
+            at = AfterOpenTag(html, "<!doctype"u8);
+        }
+
+        if (at < 0)
+        {
+            at = 0;
+        }
+
+        byte[] result = new byte[html.Length + ReloadTag.Length];
+        Buffer.BlockCopy(html, 0, result, 0, at);
+        Buffer.BlockCopy(ReloadTag, 0, result, at, ReloadTag.Length);
+        Buffer.BlockCopy(html, at, result, at + ReloadTag.Length, html.Length - at);
+        return result;
+    }
+
+    // 대소문자 무시로 처음 나오는 여는 태그(<head 다음 글자가 '>' 나 공백 — <header 는 아님)를 찾아 그 '>' 다음 위치. 없으면 -1
+    private static int AfterOpenTag(byte[] html, ReadOnlySpan<byte> name)
+    {
+        for (int i = 0; i + name.Length < html.Length; i++)
+        {
+            bool match = true;
+            for (int j = 0; j < name.Length; j++)
+            {
+                byte b = html[i + j];
+                byte lower = b is >= (byte)'A' and <= (byte)'Z' ? (byte)(b + 32) : b;
+                if (lower != name[j])
+                {
+                    match = false;
+                    break;
+                }
+            }
+
+            byte next = html[i + name.Length];
+            if (false == match || false == (next == (byte)'>' || next == (byte)' ' || next == (byte)'\t' || next == (byte)'\r' || next == (byte)'\n'))
+            {
+                continue;
+            }
+
+            int close = Array.IndexOf(html, (byte)'>', i + name.Length);
+            return close < 0 ? -1 : close + 1;
+        }
+
+        return -1;
     }
 
     private static void Reply(HttpListenerResponse response, int status, string type, byte[] body, bool headOnly)
@@ -255,6 +403,8 @@ public sealed class WebGameServer : IDisposable
     {
         HttpListener? listener = _listener;
         _listener = null;
+        _reload?.Dispose(); // 열린 SSE 연결이 끝나도록 먼저
+        _reload = null;
         try
         {
             listener?.Close();
@@ -271,5 +421,134 @@ public sealed class WebGameServer : IDisposable
         {
             StopListener();
         }
+    }
+}
+
+// 게임 폴더 변경 감시 → 판 번호를 올리고 기다리는 SSE 연결들을 깨운다.
+// 숨김 경로(.git 등)는 무시하고, 저장 한 번에 이벤트가 여러 개 오니 300ms 조용해진 뒤 한 번만 올린다.
+internal sealed class ReloadNotifier : IDisposable
+{
+    private const int QuietMs = 300;
+    private const int MaxListeners = 3;
+    private static readonly string[] IgnoredFolders = { "node_modules" }; // 숨김 점 폴더 말고도 무시할 큰 폴더
+
+    private readonly object _lock = new();
+    private readonly string _root;
+    private readonly FileSystemWatcher? _watcher;
+    private readonly Timer _quiet;
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private long _version;
+    private int _listeners;
+    private volatile bool _closed;
+
+    public ReloadNotifier(string root)
+    {
+        _root = root;
+        _quiet = new Timer(_ => Bump());
+        try
+        {
+            FileSystemWatcher watcher = new(root)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                InternalBufferSize = 64 * 1024, // 기본 8KB 는 파일 여러 개를 한꺼번에 쓰면 넘친다
+            };
+            watcher.Error += (_, _) => Schedule(); // 넘쳐서 무엇이 바뀌었는지 놓쳤으면 일단 새로 고침
+            watcher.Changed += (_, e) => OnChange(e.FullPath);
+            watcher.Created += (_, e) => OnChange(e.FullPath);
+            watcher.Deleted += (_, e) => OnChange(e.FullPath);
+            watcher.Renamed += (_, e) => OnChange(e.FullPath);
+            watcher.EnableRaisingEvents = true;
+            _watcher = watcher;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or PlatformNotSupportedException or UnauthorizedAccessException)
+        {
+            _watcher = null; // 감시를 못 켜면 자동 새로 고침만 빠진다 (게임은 그대로 돈다)
+        }
+    }
+
+    public bool Closed => _closed;
+
+    // 지금 판 번호와 "다음 변경" 을 한 번에 — 사이에 생긴 변경을 놓치지 않게
+    public (long Version, Task Changed) Snapshot()
+    {
+        lock (_lock)
+        {
+            return (_version, _changed.Task);
+        }
+    }
+
+    private void OnChange(string fullPath)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        string relative = Path.GetRelativePath(_root, fullPath);
+        string[] segments = relative.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Any(segment => segment.StartsWith('.') || IgnoredFolders.Contains(segment, StringComparer.OrdinalIgnoreCase)))
+        {
+            return; // .git 커밋·숨김 파일·node_modules 는 게임 화면과 무관
+        }
+
+        Schedule();
+    }
+
+    private void Schedule()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        try
+        {
+            _quiet.Change(QuietMs, Timeout.Infinite);
+        }
+        catch (ObjectDisposedException)
+        {
+            // 막 닫힘
+        }
+    }
+
+    public bool TryEnter()
+    {
+        if (Interlocked.Increment(ref _listeners) <= MaxListeners)
+        {
+            return true;
+        }
+
+        Interlocked.Decrement(ref _listeners);
+        return false;
+    }
+
+    public void Leave() => Interlocked.Decrement(ref _listeners);
+
+    private void Bump()
+    {
+        TaskCompletionSource fired;
+        lock (_lock)
+        {
+            _version++;
+            fired = _changed;
+            _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        fired.TrySetResult();
+    }
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watcher?.Dispose();
+        _quiet.Dispose();
+        TaskCompletionSource fired;
+        lock (_lock)
+        {
+            fired = _changed;
+        }
+
+        fired.TrySetResult();
     }
 }
