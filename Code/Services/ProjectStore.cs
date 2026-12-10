@@ -98,6 +98,7 @@ public sealed class ProjectStore
     {
         "agents",
         Path.Combine("기획", "기획팀_작업법.md"),
+        Path.Combine("기획", "기법_고르기.md"),          // 증상으로 찾는 기법 모음 (12/10, 밥따뚜 쇼츠 요약) — 엔진 무관
         Path.Combine("참고", "godot"),
         Path.Combine("리소스", "스프라이트_스태킹"),   // 돌아가는 도트 소품 (12/08, MIT 사본 + 작업법) — 엔진 무관
         Path.Combine("리소스", "플립북_VFX"),          // 미리 구운 이펙트 (12/09, 작업법 + flipbook.py) — 엔진 무관
