@@ -102,6 +102,7 @@ public sealed class ProjectStore
         Path.Combine("참고", "godot"),
         Path.Combine("리소스", "스프라이트_스태킹"),   // 돌아가는 도트 소품 (12/08, MIT 사본 + 작업법) — 엔진 무관
         Path.Combine("리소스", "플립북_VFX"),          // 미리 구운 이펙트 (12/09, 작업법 + flipbook.py) — 엔진 무관
+        Path.Combine("리소스", "코드_BGM"),            // 음표를 글로 적는 반복 BGM + 듣기 전 기계 검사 (12/12, 작업법 + bgm.py) — 엔진 무관
     };
 
     // 앱을 켤 때 모든 프로젝트 팀 문서의 AppKnowledge 를 지금 설치판 template 으로 맞춘다 — 앱 업데이트가 옛 프로젝트에도 닿게.

@@ -1,0 +1,64 @@
+{
+ "title": "1스테이지 선율 후보 (예시 — 빠르게 먹고 커지는 캐주얼 액션)",
+ "base": {
+  "bpm": 132,
+  "timbre": "recorder",
+  "drums": "basic",
+  "chords": [
+   "C",
+   "G",
+   "Am",
+   "F",
+   "C",
+   "G",
+   "F",
+   "G",
+   "Am",
+   "F",
+   "C",
+   "G",
+   "F",
+   "G",
+   "C",
+   "G"
+  ]
+ },
+ "candidates": [
+  {
+   "id": "A1",
+   "name": "통통 계단",
+   "desc": "8분음표로 오르내리는 계단형. 가장 무난",
+   "melody": "=0.5 E5 D5 E5 G5 E5 D5 C5 r | =0.5 D5 C5 D5 G5 D5 B4 G4 r | =0.5 C5 B4 C5 E5 A5:1 E5:1 | F5:1 E5:0.5 D5:0.5 C5:2 | =0.5 E5 D5 E5 G5 E5 D5 C5 r | =0.5 D5 C5 D5 G5 B5:1 G5:1 | =0.5 A5 G5 F5 E5 F5:1 A5:1 | G5:2 D5:1 r:1 | =0.5 E5 D5 C5 D5 E5 A4 C5 E5 | =0.5 F5 E5 D5 C5 A4:2 | =0.5 G5 F5 E5 D5 E5 G5 C6:1 | B5:1 =0.5 A5 G5 D5:2 | =0.5 C6 A5 F5 A5 C6 A5 F5 A5 | =0.5 B5 G5 D5 G5 B5:1 D6:1 | C6:1 =0.5 G5 E5 C5:1 r:1 | =0.5 D5 E5 F5 G5 A5 B5 D6 r"
+  },
+  {
+   "id": "A2",
+   "name": "팡파레",
+   "desc": "화음을 뛰어오르는 분산화음. 밝고 당당함",
+   "melody": "C5 E5 G5 C6 | B5:2 G5 D5 | A4 C5 E5 A5 | F5:2 C5 A4 | C5 E5 G5 E6 | D6:2 B5 G5 | A5 F5 C6 A5 | G5:3 r | E5 A5 C6 A5 | F5 A5 C6:2 | G5 E5 C6 G5 | B5 D6 G5:2 | =0.5 F5 A5 C6 A5 F5 A5 C6 F6 | G6:2 D6 B5 | C6:2 G5 E5 | D5 G5 B5 D6"
+  },
+  {
+   "id": "A3",
+   "name": "반복 리프",
+   "desc": "짧은 리프 하나를 코드 따라 되풀이. 귀에 남는 후크",
+   "melody": "=0.5 G5 G5 E5 G5 C6:1 G5:1 | =0.5 B5 B5 G5 B5 D6:1 B5:1 | =0.5 A5 A5 E5 A5 C6:1 A5:1 | =0.5 A5 A5 F5 A5 C6:2 | =0.5 G5 G5 E5 G5 C6:1 G5:1 | =0.5 B5 B5 G5 B5 D6:1 B5:1 | =0.5 A5 A5 F5 A5 C6:1 A5:1 | =0.5 G5 B5 D6 B5 G5:2 | =0.5 E5 E5 C5 E5 A5:1 E5:1 | =0.5 F5 F5 C5 F5 A5:1 F5:1 | =0.5 G5 G5 E5 G5 C6:1 G5:1 | =0.5 B5 B5 G5 B5 D6:2 | =0.5 A5 A5 F5 A5 C6:1 A5:1 | =0.5 B5 B5 G5 B5 D6:1 B5:1 | C6 G5 E5 C5 | =0.5 D5 G5 B5 D6 G5:2"
+  },
+  {
+   "id": "A4",
+   "name": "묻고 답하기",
+   "desc": "쉼표를 두고 주고받는 형. 숨 쉴 틈이 있음",
+   "melody": "E5 G5 C6 r | =0.5 B5 A5 G5 r D5:2 | C5 E5 A5 r | =0.5 A5 G5 F5 r C5:2 | E5 G5 C6 E6 | D6:2 B5 r | C6 A5 F5 A5 | G5:2 r:2 | =0.5 A5 r A5 r C6:1 r:1 | =0.5 F5 r F5 r A5:1 r:1 | =0.5 G5 r G5 r C6:1 E6:1 | D6:3 r | C6 A5 F5 C5 | D5 G5 B5 D6 | C6:2 E5 G5 | =0.5 B5 r G5 r D5:2"
+  },
+  {
+   "id": "A5",
+   "name": "내리막",
+   "desc": "높은 데서 쏟아져 내려오는 선. 속도감",
+   "melody": "G6:1 =0.5 E6 D6 C6 B5 A5 G5 | D6:1 =0.5 B5 A5 G5 F5 E5 D5 | E6:1 =0.5 C6 B5 A5 G5 E5 C5 | F5:2 A5:2 | G6:1 =0.5 F6 E6 D6 C6 B5 G5 | B5:2 D6:2 | C6:1 =0.5 A5 G5 F5 E5 D5 C5 | D5:2 G5:2 | C6:1 =0.5 B5 A5 E5:2 | A5:1 =0.5 G5 F5 C5:2 | E6:1 =0.5 D6 C6 G5:2 | D6:1 =0.5 C6 B5 G5:2 | =0.5 F6 E6 D6 C6 A5 G5 F5 A5 | =0.5 G6 F6 D6 B5 G5 F5 D5 B4 | C5:2 E5 G5 | B5:2 D6 r"
+  },
+  {
+   "id": "A6",
+   "name": "펜타토닉",
+   "desc": "반음 없는 5음 음계(도레미솔라). 동요·민요풍",
+   "melody": "=0.5 C5 D5 E5 G5 A5 G5 E5 D5 | =0.5 D5 E5 G5 A5 G5:2 | =0.5 E5 G5 A5 C6 A5 G5 E5 G5 | A5:2 C6:2 | =0.5 G5 A5 C6 D6 E6 D6 C6 A5 | G5:2 D6:2 | =0.5 C6 A5 G5 A5 C6:2 | D6:2 G5 r | A5:1 =0.5 G5 E5 C5:2 | =0.5 A4 C5 D5 E5 A5:2 | =0.5 E5 G5 A5 G5 E5:1 C5:1 | D5:1 =0.5 E5 G5 D6:2 | C6:1 =0.5 A5 G5 A5:2 | G5:1 =0.5 A5 G5 D5:2 | C5 E5 G5 C6 | =0.5 D6 C6 A5 G5 D5:2"
+  }
+ ]
+}
