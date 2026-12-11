@@ -10,7 +10,7 @@
     <RootNamespace>GameMaker</RootNamespace>
     <AssemblyName>GameMaker</AssemblyName>
     <Product>AL-ZARD_GameMaker</Product>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <SelfContained>false</SelfContained>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
   </PropertyGroup>
