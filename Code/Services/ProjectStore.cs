@@ -105,6 +105,7 @@ public sealed class ProjectStore
         Path.Combine("리소스", "재미_연출"),          // 재미있게 느껴지는 그림·이펙트·배경·소리 + juice.gd·juice.js (12/15, 원전 조사 + Godot·node 실행 확인) — 엔진 무관
         Path.Combine("리소스", "코드_BGM"),            // 음표를 글로 적는 반복 BGM + 듣기 전 기계 검사 (12/12, 작업법 + bgm.py) — 엔진 무관
         Path.Combine("프로그래밍", "데모_빌드"),        // 데모·출시 빌드에 안 보여 줄 것이 새지 않게 + pck 점검기 (12/12, 작업법 + demo_pck_check.gd) — Godot 실측, Unity·웹은 문서
+        Path.Combine("QA", "웹_자동플레이"),           // 헤드리스 브라우저 한 판 + window.__gm 사건 시간축 → 재미 진단 ②~⑥ (12/17, 작업법 + playtest.mjs + player_예시.mjs) — 웹만 쓰지만 문서는 엔진 무관하게 깔림
     };
 
     // 앱을 켤 때 모든 프로젝트 팀 문서의 AppKnowledge 를 지금 설치판 template 으로 맞춘다 — 앱 업데이트가 옛 프로젝트에도 닿게.

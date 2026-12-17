@@ -2,6 +2,15 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
+// QA 자동 플레이가 읽는 창 (팀 문서 QA/웹_자동플레이/작업법.md 2절). 읽기만 당한다 — 이걸로 규칙이 바뀌면 안 된다.
+// state() = 지금 장면·내 위치·체력 같은 것, over: true 면 한 판 끝. 사건은 gmEvent('이름') 로 남긴다 (맞음·얻음·새 적·고름 …)
+window.__gm = { state: () => ({ scene: 'title', over: false }), events: [] };
+function gmEvent(k, extra) {
+    const list = window.__gm.events;
+    list.push({ k, ...extra });
+    if (list.length > 500) list.splice(0, list.length - 500);   // 아무도 안 읽어 갈 때 무한히 쌓이지 않게
+}
+
 // 지금 눌린 키 (event.code 기준)
 const keys = new Set();
 window.addEventListener('keydown', (event) => keys.add(event.code));
