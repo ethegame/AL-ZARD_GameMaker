@@ -48,6 +48,28 @@ if ($text -match '(?m)^class_name\s+(\w+)') {
 $ErrorActionPreference = 'Continue'
 $out = @(& $godot --headless --path $root --check-only --script $rel 2>&1 | ForEach-Object { "$_" })
 $ErrorActionPreference = 'SilentlyContinue'
+
+# --check-only --script 에선 자동 로드(project.godot [autoload])가 안 올라와 "Identifier not found: Juice" 같은 가짜 오류가 난다 (12/18 실측).
+# 그 오류면: class_name 줄을 비우고 끝에 자동 로드 이름을 var 로 선언한 임시 사본을 같은 프로젝트 .godot\ 에 써서 다시 검사 — 끝에 붙여 줄 번호는 그대로, 뒤에 숨은 진짜 오류도 보인다.
+$autoloads = @()
+$inAuto = $false
+foreach ($pl in (Get-Content -LiteralPath (Join-Path $root 'project.godot') -Encoding UTF8)) {
+    if ($pl -match '^\s*\[(.+)\]\s*$') { $inAuto = ($Matches[1] -eq 'autoload'); continue }
+    if ($inAuto -and $pl -match '^\s*(\w+)\s*=') { $autoloads += $Matches[1] }
+}
+$firstMissing = ($out | Where-Object { $_ -match 'Identifier not found: (\w+)' } | Select-Object -First 1)
+if ($autoloads.Count -gt 0 -and $firstMissing -and $firstMissing -match 'Identifier not found: (\w+)' -and $autoloads -contains $Matches[1]) {
+    $tmpName = 'gd_check_tmp.gd'
+    $tmp = Join-Path $root ".godot\$tmpName"
+    $body = [regex]::Replace($text, '(?m)^class_name\s+\w+.*$', '')
+    $decl = ($autoloads | ForEach-Object { "var $_" }) -join "`n"
+    [IO.File]::WriteAllText($tmp, $body.TrimEnd() + "`n`n" + $decl + "`n", (New-Object Text.UTF8Encoding $false))
+    $ErrorActionPreference = 'Continue'
+    $out = @(& $godot --headless --path $root --check-only --script "res://.godot/$tmpName" 2>&1 | ForEach-Object { "$_".Replace("res://.godot/$tmpName", $rel) })
+    $ErrorActionPreference = 'SilentlyContinue'
+    Remove-Item -LiteralPath $tmp -Force
+}
+
 $errors = New-Object System.Collections.Generic.List[string]
 for ($i = 0; $i -lt $out.Count; $i++) {
     $line = $out[$i]
