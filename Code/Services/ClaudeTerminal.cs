@@ -149,6 +149,19 @@ public sealed class ClaudeTerminal : IDisposable
             args.Add(CommandLine.Quote(PlanUsageModDir));
         }
 
+        // 팀 플러그인 = 4팀 서브에이전트 + .gd 저장마다 Godot 검사 훅 (Services/TeamPlugin.cs) — 프로젝트가 있을 때만
+        if (GameDir.Length > 0)
+        {
+            string godot = _config.ResolveGodotExe();
+            string? team = TeamPlugin.Build(AppConfig.LocalAppDir, Path.GetFileName(Path.GetFullPath(GameDir).TrimEnd(Path.DirectorySeparatorChar)),
+                TeamDocsPath, GameDir, godot.Length > 0 ? Resolve(godot) : "", Engine);
+            if (null != team)
+            {
+                args.Add("--plugin-dir");
+                args.Add(CommandLine.Quote(team));
+            }
+        }
+
         string exe = ClaudeExe();
         string extraArgs = (_config.ClaudeArgs ?? "").Trim();
         // 권한 모드를 설정에서 따로 안 정했으면 auto (1.1.5), 이 claude 가 auto 를 모르면 예전 기본 acceptEdits

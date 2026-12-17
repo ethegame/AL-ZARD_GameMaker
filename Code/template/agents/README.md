@@ -15,9 +15,16 @@
 
 각 팀 폴더의 `배운_것.md` = 이 프로젝트에서 겪고 배운 것. 서브에이전트는 시작할 때 읽고 끝날 때 한 줄 더한다 — 팀 정의와 부딪치면 배운_것이 이긴다.
 
-## 부르는 법 (메인 = AL-ZARD_GameMaker 오른쪽 터미널의 Claude)
-- Agent 도구, subagent_type = general-purpose. 프롬프트 첫 줄: "`<팀 문서 폴더>/agents/<파일>` 을 Read 하고 그 정의대로 일한다." + 과제·범위.
-- `<팀 문서 폴더>`·`<게임 폴더>`·`<Godot>` = 이 프로젝트의 팀 문서·게임 폴더·Godot 실행 파일 절대 경로 (메인 context 의 {TeamDocs}·{GameDir}·{GodotExe}) — 서브에이전트 프롬프트에 실제 경로로 적어 넘긴다.
+## 부르는 법 (메인 = AL-ZARD_GameMaker 오른쪽 터미널의 AI)
+- **Claude 터미널**: 앱이 세션을 띄울 때마다 이 폴더로 팀 플러그인 `gamemaker-team` 을 만들어 붙인다 (`--plugin-dir`). 그래서 팀이 Claude Code 의 진짜 서브에이전트로 잡힌다 — Agent 도구의 subagent_type 으로 부른다:
+  - `gamemaker-team:game-designer` = `기획_게임디자이너.md`
+  - `gamemaker-team:economy-designer` = `기획_경제디자이너.md`
+  - `gamemaker-team:gdscript-programmer` = `프로그래밍_GDScript.md` (Godot 프로젝트만)
+  - `gamemaker-team:qa-tester` = `QA_테스터.md`
+  - `gamemaker-team:art-director` = `리소스_아트.md`
+  - 팀 문서·게임 폴더·Godot 경로는 앱이 정의 안에 채워 넣었다. 프롬프트엔 과제·범위·합격선과 디렉터의 경험 목표·기둥 셋(첫 줄)만 넣는다. QA 재미 진단을 맡길 땐 기획 설명을 넘기지 않는다(게임 폴더와 게임컨셉 세 줄만).
+  - 같은 플러그인의 훅: `.gd` 를 저장할 때마다 Godot `--check-only` 로 문법·타입을 검사해 오류를 바로 돌려준다 (메인·서브에이전트 모두).
+- **GPT·GEMINI 터미널**: 서브에이전트 등록이 없다. 그 팀 일을 할 때 해당 파일을 먼저 읽고 그 기준대로 직접 한다. `<팀 문서 폴더>`·`<게임 폴더>`·`<Godot>` = context 의 {TeamDocs}·{GameDir}·{GodotExe}.
 - 작은 일(한두 줄 수정·질문 답)은 부르지 않고 메인이 직접. 서로 독립인 일(예: 경제 시뮬 비교 ∥ QA 회귀)은 한 번에 병렬로.
 - 🏷️ 태그는 그 일의 팀으로 (현황판 불).
 - **보고 대조**: 서브에이전트 보고의 "바꾼 파일"을 실제 수정 시각·내용과 대조한 뒤 사장님께 결과를 말한다.
