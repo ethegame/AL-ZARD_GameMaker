@@ -1,7 +1,8 @@
 # juice.gd — 손맛 연출 모음 (Godot 4). AL-ZARD_GameMaker 가 들고 있는 파일 — 게임 폴더로 복사해 쓴다.
 # 쓰는 법: 프로젝트 설정 → 자동 로드(Autoload)에 이 파일을 이름 "Juice" 로 넣는다. 그다음 어디서든
 #   Juice.shake(0.4)                    화면 흔들림 (트라우마 더하기, 0~1 — 큰 사건 0.4~0.6, 작은 사건 0.1~0.2)
-#   Juice.hitstop(0.06)                 맞는 순간 잠깐 멈춤 (초)
+#   Juice.hitstop(0.06)                 맞는 순간 잠깐 멈춤 (초) — 게임 전체가 멈춤
+#   Juice.hitstop_nodes([me, enemy], 0.06)  때린 쪽·맞은 쪽만 멈춤 — 다른 적·배경은 계속 움직임
 #   Juice.flash(sprite)                 하얗게 번쩍 (CanvasItem)
 #   Juice.squash(node, Vector2(1.3, 0.7)) 찌그러졌다 돌아오기 (Node2D·Control)
 #   Juice.punch(node, 1.25)             커졌다 돌아오기
@@ -35,14 +36,16 @@ shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0);
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = COLOR;   // Godot 4 의 COLOR 는 이미 텍스처 색이 곱해져 있다 — 또 곱하면 번쩍인 뒤 어두워짐 (2026-12-19 캡처로 찾음)
 	COLOR = vec4(mix(c.rgb, flash_color.rgb, flash), c.a);
 }
 """
 
 func _process(delta: float) -> void:
 	_t += delta
-	_update_hitstop(delta)
+	var real_delta := delta / Engine.time_scale
+	_update_hitstop(real_delta)
+	_update_stopped_nodes(real_delta)
 	_update_shake(delta)
 
 # ── 흔들림 ─────────────────────────────────────────────
@@ -71,15 +74,44 @@ func _update_shake(delta: float) -> void:
 # 게임 시간만 멈추고 이 노드는 계속 돈다. 겹치면 긴 쪽을 쓴다(더하지 않음 — 연타에 게임이 얼지 않게).
 func hitstop(seconds: float, time_scale: float = 0.0) -> void:
 	_hitstop_left = maxf(_hitstop_left, seconds)
-	Engine.time_scale = time_scale
+	# 0 대신 아주 작은 값: delta ÷ time_scale 로 실제 프레임 시간을 되찾는다. 측정 fps 로 세면
+	# 시작 1초 안(fps=0)과 --fixed-fps·--write-movie 캡처에서 멈춤이 안 걸렸다 (2026-12-19 실측).
+	Engine.time_scale = maxf(time_scale, 0.0001)
 
-func _update_hitstop(_delta: float) -> void:
+func _update_hitstop(real_delta: float) -> void:
 	if _hitstop_left <= 0.0:
 		return
-	# time_scale 이 0 이면 delta 도 0 이라 실제 시간으로 줄인다
-	_hitstop_left -= 1.0 / maxf(Engine.get_frames_per_second(), 1.0)
+	_hitstop_left -= real_delta
 	if _hitstop_left <= 0.0:
 		Engine.time_scale = 1.0
+
+# 대상만 멈춤: 멈춘 노드는 _process·트윈이 서고, 나머지는 계속 돈다. 같은 노드가 겹쳐 맞으면 긴 쪽 하나.
+var _stopped: Dictionary = {}   # Node → [남은 초, 원래 process_mode]
+
+func hitstop_nodes(nodes: Array, seconds: float) -> void:
+	for n in nodes:
+		if not is_instance_valid(n):
+			continue
+		if _stopped.has(n):
+			_stopped[n][0] = maxf(_stopped[n][0], seconds)
+		else:
+			_stopped[n] = [seconds, n.process_mode]
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+
+func is_stopped(node: Node) -> bool:
+	return _stopped.has(node) or (_hitstop_left > 0.0)
+
+func _update_stopped_nodes(real_delta: float) -> void:
+	if _stopped.is_empty():
+		return
+	for n in _stopped.keys():
+		if not is_instance_valid(n):
+			_stopped.erase(n)
+			continue
+		_stopped[n][0] -= real_delta
+		if _stopped[n][0] <= 0.0:
+			n.process_mode = _stopped[n][1]
+			_stopped.erase(n)
 
 # ── 번쩍 ────────────────────────────────────────────────
 # 그 노드에 이미 다른 셰이더가 있으면 건드리지 않고 modulate 로 대신한다.

@@ -107,6 +107,7 @@ public sealed class ProjectStore
         Path.Combine("리소스", "3D_캐릭터"),          // 그림 1장 → 리깅된 3D 캐릭터 glb + Godot 걷기 (12/17, 작업법 + char3d.py + char_walk.gd) — ComfyUI·Godot 실측
         Path.Combine("프로그래밍", "데모_빌드"),        // 데모·출시 빌드에 안 보여 줄 것이 새지 않게 + pck 점검기 (12/12, 작업법 + demo_pck_check.gd) — Godot 실측, Unity·웹은 문서
         Path.Combine("QA", "웹_자동플레이"),           // 헤드리스 브라우저 한 판 + window.__gm 사건 시간축 → 재미 진단 ②~⑥ (12/17, 작업법 + playtest.mjs + player_예시.mjs) — 웹만 쓰지만 문서는 엔진 무관하게 깔림
+        Path.Combine("QA", "Godot_실행_캡처"),         // 창 실행 + 고정 fps + 지정 프레임 PNG + 사건 로그 → AI 가 화면으로 보고 다음 수정 (12/19, 작업법 + capture.gd) — Godot 4.7.2 실측
     };
 
     // 앱을 켤 때 모든 프로젝트 팀 문서의 AppKnowledge 를 지금 설치판 template 으로 맞춘다 — 앱 업데이트가 옛 프로젝트에도 닿게.
